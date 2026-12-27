@@ -25,6 +25,14 @@ sfx export claw.json --takes 5                # claw-01.ogg to claw-05.ogg
 sfx ui                                        # or edit in the browser
 ```
 
+## Use it with an AI agent
+
+```sh
+npx skills add 07prajwal2000/sfx-studio
+```
+
+This teaches Claude Code, Cursor, Codex and other agents to use `sfx`.
+
 ## Learn more
 
 - [Sound effects](https://07prajwal2000.github.io/sfx-studio/sound-effects)

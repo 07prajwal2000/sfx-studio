@@ -1,6 +1,22 @@
 # For AI agents
 
-An agent can make sounds from the command line without hearing them. Give it these instructions:
+An agent can make sounds from the command line without hearing them.
+
+## Install the skill
+
+A skill loads by itself when you ask for game audio. With [Node.js](https://nodejs.org) installed, run this in your game's folder:
+
+```sh
+npx skills add 07prajwal2000/sfx-studio
+```
+
+It works with Claude Code, Cursor, Codex and other agents that support skills. Add `-g` to install it for all your projects. To do it by hand, copy `skills/sfx-studio` from the Windows zip or the repo into your agent's skills folder, such as `.claude/skills`.
+
+The agent also needs [`sfx` and ffmpeg](./getting-started) on your PATH.
+
+## Or paste a prompt
+
+For any other agent:
 
 ````md
 Use the `sfx` command to make game audio. Add --json to any command for structured output.
