@@ -296,22 +296,28 @@ async function renderSound() {
 // ---------- player ----------
 let audio, gain, source = null, startedAt = 0, pos = 0; // pos: where playing resumes, in seconds
 let repeat = false, volume = 0.8, quiet = false, scrub = null;
-let one = false, working = null, rendered = '', heard = ''; // music: rendered is exactly what the last render was made from
+let one = false, working = null, rendered = '', heard = '', song = null; // music: rendered is exactly what the last render was made from
 function wake() { // on the click itself, as browsers require
   if (!audio) { audio = new AudioContext({ sampleRate: RATE }); gain = new GainNode(audio); gain.connect(audio.destination); loudness(); }
   audio.resume();
 }
 function loudness() { if (gain) gain.gain.setTargetAtTime(quiet ? 0 : volume * volume, audio.currentTime, 0.01); $('volume').value = volume; $('quiet').setAttribute('aria-pressed', String(quiet)); $('waves').setAttribute('opacity', quiet ? 0 : 1); }
-const now = () => source ? Math.max(0, audio.currentTime - startedAt) % source.buffer.duration : pos;
-function halt() { const x = source; source = null; x?.stop(); }
+const now = () => !source ? pos : source.base + (source.lead ? Math.min(audio.currentTime - startedAt, source.lead) : Math.max(0, audio.currentTime - startedAt) % source.buffer.duration);
+function halt(fade = 0) {
+  const x = source; source = null; if (!x) return;
+  x.level.gain.setTargetAtTime(0, audio.currentTime, fade / 4 || 0.002); x.stop(audio.currentTime + (fade || 0.01));
+}
 function stop() { halt(); pos = 0; if (working) working.play = false; player(); }
-function start(at) {
-  halt(); wake();
-  if (!(at < buffer.duration)) at = 0;
-  const me = source = new AudioBufferSourceNode(audio, { buffer, loop: repeat });
-  me.connect(gain);
-  me.onended = () => { if (source === me) { source = null; pos = 0; player(); } };
-  me.start(0, at); startedAt = audio.currentTime - at;
+// lead: seconds of a first part, starting at base, that plays while the whole piece renders.
+function start(at, { buf = buffer, base = 0, lead = 0, level = 1, trim = 1 } = {}) {
+  halt(lead || level === 1 ? 0 : 0.06); wake();
+  if (!(at - base < (lead || buf.duration))) at = base;
+  const me = source = new AudioBufferSourceNode(audio, { buffer: buf, loop: repeat && !lead });
+  me.base = base; me.lead = lead;
+  me.level = new GainNode(audio, { gain: level }); me.level.gain.setValueAtTime(level, audio.currentTime); me.level.gain.linearRampToValueAtTime(trim, audio.currentTime + 4);
+  me.connect(me.level).connect(gain);
+  me.onended = () => { if (source === me) { source = null; pos = lead ? base + lead : 0; player(); } };
+  me.start(0, at - base); startedAt = audio.currentTime - (at - base);
   player(); requestAnimationFrame(tick);
 }
 function tick() { if (source) { paint(); requestAnimationFrame(tick); } }
@@ -332,16 +338,39 @@ async function toggle() {
   else if (working) { working.play = !working.play; player(); }
   else await play();
 }
+const partTimes = m => { let at = 0; return m.order.map(n => { const from = at; at += m.sections[n].bars * m.beats * 60 / m.tempo; return { n, from, to: at }; }); };
+function power(buf, at) { // loudness of the 3 seconds from there
+  let sum = 1e-9; const x = buf.getChannelData(0), i = Math.max(0, Math.floor(at * RATE)), e = Math.min(x.length, i + 3 * RATE);
+  for (let k = i; k < e; k++) sum += x[k] * x[k];
+  return Math.sqrt(sum / Math.max(1, e - i));
+}
 async function renderMusic() { // what is playing goes on until the new version is ready
   if (working) return;
   const me = working = { play: true, began: Date.now() }, want = listenKey(), where = scope(), id = opened;
-  me.timer = setInterval(paint, 500); player(); fail('');
+  const song2 = parse(str(listenDoc())), skipList = skipped(Object.keys(doc.tracks)), body = { path, doc: song2, take, skip: skipList };
+  me.timer = setInterval(paint, 500); if (where !== heard) pos = 0; player(); fail('');
+  let first = null;
   try {
-    const [a] = await sound({ path, doc: listenDoc(), take, skip: skipped(Object.keys(doc.tracks)) });
+    // Nothing to listen to yet: play the first 12 seconds or more as soon as they are ready.
+    const parts = partTimes(song2), i = Math.max(0, parts.findIndex(p => pos < p.to));
+    let j = i; while (j < parts.length - 1 && parts[j].to - pos < 12) j++;
+    if (!source && j - i + 1 < parts.length) {
+      const [a] = await sound({ ...body, doc: { ...song2, order: song2.order.slice(i, j + 1), loop: false } });
+      if (id !== opened) return;
+      // Alone, a quiet part is rendered as loud as a climax. Guess its real level from the intensities.
+      const peak = ns => Math.max(0.01, ...ns.map(n => Math.max(song2.sections[n].from, song2.sections[n].to)));
+      const trim = (peak(song2.order.slice(i, j + 1)) / peak(song2.order)) ** 3;
+      first = { buf: a, base: parts[i].from, lead: parts[j].to - parts[i].from, level: trim, trim };
+      if (me.play && !source) { song = song2; heard = where; start(Math.max(pos, first.base), first); }
+    }
+    const [a] = await sound(body);
     if (id !== opened) return;
-    const at = where === heard ? now() : 0;
-    halt(); buffer = a; rendered = want; heard = where; pos = at < a.duration ? at : 0; drawWave();
-    if (me.play) start(pos);
+    let at = where === heard ? now() : 0, level = 1;
+    if (!(at < a.duration)) at = 0;
+    // Take over at the loudness heard so far, then ease to the real one.
+    if (source?.lead) level = Math.min(2, Math.max(0.5, first.trim * power(first.buf, at - first.base) / power(a, at)));
+    pos = at; buffer = a; rendered = want; heard = where; song = song2; drawWave();
+    if (me.play) start(at, { level }); else halt();
   } finally { clearInterval(me.timer); if (working === me) { working = null; player(); } }
 }
 async function skip(d) {
@@ -354,11 +383,7 @@ async function skip(d) {
 }
 
 const clock = t => kind === 'music' ? Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : t.toFixed(2) + ' s';
-function sectionAt(t) { // of what was rendered, which may be older than the page
-  const m = JSON.parse(rendered)[2]; let end = 0;
-  for (const n of m.order) if (t < (end += m.sections[n].bars * m.beats * 60 / m.tempo)) return n;
-  return m.order.at(-1);
-}
+const sectionAt = t => (partTimes(song).find(p => t < p.to) || { n: song.order.at(-1) }).n;
 function drawWave() {
   let d = '', marks = '';
   if (buffer) {
@@ -366,19 +391,19 @@ function drawWave() {
     for (let b = 0; b < N; b++) { let a = 0; for (let i = Math.floor(b * size), e = Math.min(L.length, (b + 1) * size); i < e; i++) a = Math.max(a, Math.abs(L[i]), Math.abs(R[i])); tops.push(a); }
     const top = Math.max(...tops, 1e-6);
     tops.forEach((a, b) => { const v = Math.max(1, a / top * 21); d += `M${b * 5} ${22 - v}h3.4v${2 * v}h-3.4z`; });
-    if (kind === 'music') { const m = JSON.parse(rendered)[2]; let at = 0; for (const n of m.order.slice(0, -1)) { at += m.sections[n].bars * m.beats * 60 / m.tempo; marks += `M${(at / buffer.duration * 1000).toFixed(1)} 0v44`; } }
+    if (kind === 'music') for (const p of partTimes(song).slice(0, -1)) marks += `M${(p.to / buffer.duration * 1000).toFixed(1)} 0v44`;
   }
   $('wave0').setAttribute('d', d); $('wave1').setAttribute('d', d); $('marks').setAttribute('d', marks);
 }
 function paint() { // the parts that move
-  const d = buffer?.duration || 0, t = scrub ?? now(), l = $('playhead');
+  const d = source?.lead ? partTimes(song).at(-1).to : buffer?.duration || 0, t = scrub ?? now(), l = $('playhead');
   $('elapsed').textContent = clock(t); $('total').textContent = d ? clock(d) : '--';
   $('playedto').setAttribute('width', d ? t / d * 1000 : 0);
   if (scrub === null) $('seek').value = t;
   $('seek').setAttribute('aria-valuetext', clock(t) + ' of ' + clock(d));
   if (l) { l.setAttribute('x1', l.dataset.scale * t); l.setAttribute('x2', l.dataset.scale * t); l.setAttribute('opacity', source || t ? 1 : 0); }
-  $('psub').textContent = working ? `Rendering… ${Math.round((Date.now() - working.began) / 1000)} s` + (working.play ? '' : ' (will not start by itself)')
-    : kind === 'music' ? !buffer ? 'First play takes about 10 s' : 'Section: ' + sectionAt(t) : source ? 'Playing' : t ? 'Paused' : 'Sound effect';
+  $('psub').textContent = working && source?.lead ? `Section: ${sectionAt(t)} (rendering the rest)` : working ? `Rendering… ${Math.round((Date.now() - working.began) / 1000)} s` + (working.play ? '' : ' (will not start by itself)')
+    : kind === 'music' ? !buffer ? 'Ready to play' : 'Section: ' + sectionAt(t) : source ? 'Playing' : t ? 'Paused' : 'Sound effect';
 }
 function player() { // the parts that change with a click or an edit
   $('player').hidden = !doc; if (!doc) return;
@@ -390,7 +415,7 @@ function player() { // the parts that change with a click or an edit
   $('repeat').setAttribute('aria-pressed', String(repeat));
   $('scope').hidden = !music; $('whole').setAttribute('aria-pressed', String(!one)); $('single').setAttribute('aria-pressed', String(one));
   $('update').hidden = !music || !buffer || !!working || !stale();
-  $('seek').disabled = !d; $('seek').max = d; $('seek').step = Math.max(0.005, d / 400);
+  $('seek').disabled = !d || !!source?.lead; $('seek').max = d; $('seek').step = Math.max(0.005, d / 400);
   paint();
 }
 
@@ -710,7 +735,7 @@ $('play').onclick = guard(toggle);
 $('prev').onclick = guard(() => skip(-1));
 $('next').onclick = guard(() => skip(1));
 $('update').onclick = guard(async () => { wake(); await renderMusic(); });
-$('repeat').onclick = () => { repeat = !repeat; if (source) source.loop = repeat; player(); };
+$('repeat').onclick = () => { repeat = !repeat; if (source && !source.lead) source.loop = repeat; player(); };
 const setScope = v => { if (one === v) return; const on = !!source; one = v; stop(); if (on) return play(); };
 $('whole').onclick = guard(() => setScope(false));
 $('single').onclick = guard(() => setScope(true));

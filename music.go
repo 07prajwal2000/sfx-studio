@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -445,50 +446,79 @@ func (m *Music) renderStems(take int) (map[string]*Audio, error) {
 	n := int(math.Round(m.seconds() * SR))
 	names := keysOf(m.Tracks)
 	dry, wet := map[string]*Audio{}, map[string]*Audio{}
-	const batch = 4 // each track of a long piece needs a lot of memory
-	for i := 0; i < len(names); i += batch {
-		group := names[i:min(i+batch, len(names))]
-		res, errs := make([]*Audio, len(group)), make([]error, len(group))
-		var wg sync.WaitGroup
-		for j, name := range group {
-			wg.Go(func() { res[j], errs[j] = m.renderTrack(sf, name, take, n) })
+	type result struct {
+		a   *Audio
+		err error
+	}
+	// Tracks render side by side but are added in name order, so sums stay reproducible.
+	// A slot is freed only once its track is mixed, which limits memory for long pieces.
+	slots := make(chan struct{}, min(8, runtime.NumCPU()))
+	done := make([]chan result, len(names))
+	for i := range done {
+		done[i] = make(chan result, 1)
+	}
+	go func() {
+		for i, name := range names {
+			slots <- struct{}{}
+			go func() {
+				a, err := m.renderTrack(sf, name, take, n)
+				done[i] <- result{a, err}
+			}()
 		}
-		wg.Wait()
-		for j, name := range group {
-			if errs[j] != nil {
-				return nil, fmt.Errorf("tracks.%s: %w", name, errs[j])
-			}
+	}()
+	var errs []error
+	for i, name := range names {
+		r := <-done[i]
+		if r.err != nil {
+			errs = append(errs, fmt.Errorf("tracks.%s: %w", name, r.err))
+		} else if len(errs) == 0 {
 			t := m.Tracks[name]
 			if dry[t.Stem] == nil {
 				dry[t.Stem], wet[t.Stem] = &Audio{}, &Audio{}
-				dry[t.Stem].grow(len(res[j].L))
-				wet[t.Stem].grow(len(res[j].L))
 			}
-			mixInto(dry[t.Stem], res[j], 0, 1)
-			mixInto(wet[t.Stem], res[j], 0, t.Send*m.Room)
+			var wg sync.WaitGroup
+			wg.Go(func() { mixInto(dry[t.Stem], r.a, 0, 1) })
+			wg.Go(func() { mixInto(wet[t.Stem], r.a, 0, t.Send*m.Room) })
+			wg.Wait()
 		}
+		<-slots
 	}
+	if len(errs) > 0 {
+		return nil, errors.Join(errs...)
+	}
+	stems := keysOf(dry)
+	mixed := make([]*Audio, len(stems))
+	var wg sync.WaitGroup
+	for i, s := range stems {
+		wg.Go(func() { mixed[i] = m.finishStem(dry[s], wet[s], n) })
+	}
+	wg.Wait()
 	out := map[string]*Audio{}
-	for _, s := range keysOf(dry) {
-		w := roomEcho(wet[s], m.style.RoomSize, m.style.RoomDamp)
-		mixInto(w, dry[s], 0, 1/0.35)
-		a := &Audio{}
-		if m.Loop {
-			// Fold everything past the end back onto the start, and early notes onto the end.
-			// All processing so far is linear, so this equals a loop that has always been playing.
-			a.grow(n)
-			for i := range w.L {
-				k := ((i-preroll)%n + n) % n
-				a.L[k] += 0.35 * w.L[i]
-				a.R[k] += 0.35 * w.R[i]
-			}
-		} else {
-			a.grow(len(w.L) - preroll)
-			mixInto(a, &Audio{w.L[preroll:], w.R[preroll:]}, 0, 0.35)
-		}
-		out[s] = a
+	for i, s := range stems {
+		out[s] = mixed[i]
 	}
 	return out, nil
+}
+
+// finishStem adds the room echo and wraps the tail around the loop.
+func (m *Music) finishStem(dry, send *Audio, n int) *Audio {
+	w := roomEcho(send, m.style.RoomSize, m.style.RoomDamp)
+	mixInto(w, dry, 0, 1/0.35)
+	a := &Audio{}
+	if m.Loop {
+		// Fold everything past the end back onto the start, and early notes onto the end.
+		// All processing so far is linear, so this equals a loop that has always been playing.
+		a.grow(n)
+		for i := range w.L {
+			k := ((i-preroll)%n + n) % n
+			a.L[k] += 0.35 * w.L[i]
+			a.R[k] += 0.35 * w.R[i]
+		}
+	} else {
+		a.grow(len(w.L) - preroll)
+		mixInto(a, &Audio{w.L[preroll:], w.R[preroll:]}, 0, 0.35)
+	}
+	return a
 }
 
 func mixInto(dst, src *Audio, at int, g float64) {
