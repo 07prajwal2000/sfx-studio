@@ -32,6 +32,16 @@ sfx export siege.json --stems                 # synced files a game can fade in 
 A piece is an `order` of `sections` (bars, chords, intensity) and `tracks` whose `parts`
 hold a pattern per section. Use OGG for loops: MP3 adds a gap.
 
+## Editing in a browser
+
+```
+sfx ui examples/vampire                       # opens a local page; Ctrl+C stops it
+```
+
+Drag layers, move sliders, listen, edit music on a note grid, then save or export. It
+writes the same files as the commands, and asks first if a file changed on disk meanwhile.
+Only this computer can reach the page, and only files in the opened folder can be written.
+
 `sfx help` lists the commands, `sfx fields` every setting. `impact` in a recipe is
 the moment the action lands: start the sound that many seconds before the hit frame.
 The same recipe, style, samples and tool version give the same audio.

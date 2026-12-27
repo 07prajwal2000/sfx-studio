@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>sfx</title>
+<link rel="icon" href="data:,">
+<style nonce="{{NONCE}}">
+:root { color-scheme: dark; --bg:#13151a; --panel:#1b1e26; --line:#333947; --text:#e7e9ef; --dim:#a6aebf; --blue:#7cc4ff; --gold:#ffc470; --red:#ff9a9a; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, sans-serif; display:grid; grid-template-columns:220px minmax(0,1fr); height:100vh; }
+nav { border-right:1px solid var(--line); padding:14px 10px; overflow:auto; }
+main { padding:14px 18px 60px; overflow:auto; min-width:0; }
+h1 { font-size:18px; margin:0; overflow-wrap:anywhere; } h2 { font-size:12px; margin:14px 6px 4px; color:var(--dim); font-weight:600; }
+section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:12px; }
+section > h2, dialog h2 { margin:0 0 8px; font-size:14px; color:var(--text); }
+button, input, select, textarea { font:inherit; color:inherit; background:#252a35; border:1px solid #454d5f; border-radius:6px; padding:4px 9px; }
+button { cursor:pointer; } button:hover:not(:disabled) { background:#303747; } button:disabled { opacity:.45; cursor:default; }
+button.main { background:#1f5e8f; border-color:#3d8fcc; } button[aria-pressed=true] { background:var(--gold); color:#1a1407; border-color:var(--gold); }
+:focus-visible { outline:2px solid var(--gold); outline-offset:1px; }
+input[type=range] { padding:0; accent-color:var(--blue); width:100%; min-width:50px; } input[type=number] { width:82px; padding:2px 5px; } input[type=checkbox] { accent-color:var(--blue); }
+nav button { display:flex; gap:8px; align-items:center; width:100%; text-align:left; border-color:transparent; background:none; overflow-wrap:anywhere; }
+nav button[aria-current=true] { background:#29405a; }
+nav svg { flex:none; }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .grow { flex:1; }
+.dim { color:var(--dim); font-size:12px; }
+#error { white-space:pre-line; color:var(--red); border-color:#8a4a4a; } #note { color:var(--gold); min-height:21px; }
+#dirty { color:var(--gold); font-size:12px; }
+.nums { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:5px 22px; }
+.num { display:grid; grid-template-columns:88px 1fr 82px; gap:8px; align-items:center; }
+.time { display:grid; grid-template-columns:200px minmax(0,1fr); }
+.time svg { display:block; width:100%; }
+.wavegap { height:150px; } .lay { height:30px; display:flex; gap:4px; align-items:center; padding-right:8px; }
+.lay button { padding:1px 6px; } .lay .name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
+.on { border-color:var(--blue); background:#29405a; }
+.bar { fill:#356a94; cursor:grab; } .bar.sel { fill:var(--blue); } .bar.off { fill:#4a5060; } .bar.sel.off { fill:#8a93a5; } .bar:focus-visible { outline:none; stroke:var(--gold); stroke-width:3; }
+svg text { fill:var(--dim); font:11px system-ui, sans-serif; }
+svg text.at { fill:#fff; } svg text.at.sel { fill:#10202e; }
+#folder { overflow-wrap:anywhere; margin-top:6px; } nav #relist { width:auto; border-color:#454d5f; }
+.strip { display:flex; gap:4px; } .strip button { min-width:0; padding:4px 6px; text-align:left; overflow:hidden; } .strip span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tracks { max-height:270px; overflow:auto; } table { border-collapse:collapse; width:100%; } th { position:sticky; top:0; background:var(--panel); text-align:left; font-weight:600; color:var(--dim); font-size:12px; z-index:1; } td { padding:2px 6px 2px 0; }
+td .num { grid-template-columns:1fr 74px; gap:5px; } td .num input[type=number] { width:74px; }
+.grid { overflow:auto; max-height:440px; border:1px solid var(--line); border-radius:6px; background:#15181f; } .grid svg { flex:none; display:block; } .grid > div { display:flex; width:max-content; } .grid .head { position:sticky; top:0; z-index:2; background:#1b1e26; border-bottom:1px solid var(--line); }
+.grid .keys { position:sticky; left:0; background:#1b1e26; border-right:1px solid var(--line); } .grid .cells { cursor:pointer; } .grid .cells:focus-visible { outline-offset:-2px; }
+textarea { width:100%; font:13px/1.5 ui-monospace, Consolas, monospace; resize:vertical; }
+dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:18px; width:min(460px,92vw); } dialog::backdrop { background:#000a; }
+dialog label { display:grid; grid-template-columns:110px 1fr; align-items:center; margin:8px 0; } dialog input[type=checkbox] { justify-self:start; } dialog .row { justify-content:flex-end; margin-top:14px; } dialog p { overflow-wrap:anywhere; }
+.w90 { width:90px; } .w160 { width:160px; } .w60 { width:60px !important; }
+</style>
+</head>
+<body>
+<nav aria-label="Recipes"><div class="row"><strong class="grow">sfx</strong><button id="relist" title="Look for new files">Refresh</button></div><div class="dim" id="folder"></div><div id="list"></div></nav>
+<main>
+  <div id="empty" class="dim">Choose a recipe on the left.</div>
+  <div id="editor" hidden>
+    <div class="row">
+      <h1 id="title"></h1><span id="dirty" hidden>unsaved changes</span><span class="grow"></span>
+      <button id="undo" title="Ctrl+Z">Undo</button><button id="save" title="Ctrl+S">Save</button><button id="saveas">Save as</button><button id="export">Export</button>
+    </div>
+    <div class="row" id="transport"></div>
+  </div>
+  <div id="note" role="status"></div>
+  <section id="error" role="alert" hidden></section>
+  <div id="body"></div>
+</main>
+<dialog id="dialog" aria-labelledby="dtitle"></dialog>
+<script nonce="{{NONCE}}">
+'use strict';
+const TOKEN = '{{TOKEN}}', RATE = 48000;
+const $ = id => document.getElementById(id);
+
+// Everything from files goes into the page as text nodes or attributes, never as HTML.
+function put(e, props, kids) {
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, '');
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  e.append(...kids.flat().filter(k => k != null && k !== false));
+  return e;
+}
+const h = (tag, props, ...kids) => put(document.createElement(tag), props, kids);
+const s = (tag, props, ...kids) => put(document.createElementNS('http://www.w3.org/2000/svg', tag), props, kids);
+
+// Seeds are 64-bit; keep the digits JavaScript numbers would lose.
+const parse = text => JSON.parse(text, (k, v, c) => {
+  if (typeof v !== 'number' || !Number.isInteger(v) || Number.isSafeInteger(v)) return v;
+  if (!JSON.rawJSON || !c) throw new Error('This browser cannot hold the number ' + v + ' exactly; use a newer browser.');
+  return JSON.rawJSON(c.source);
+});
+const str = v => JSON.stringify(v);
+
+let meta, items = [];
+let path = '', kind = '', doc = null, hash = '', saved = '', undo = [], editKey = '', editAt = 0;
+let layer = '', track = '', part = 0;            // what is selected
+let mute = new Set(), solo = new Set(), take = 1; // for listening only
+let buffer = null, bars = [], fresh = false;      // the last render
+let grid = null, tool = 'note', cur = { step: 0, row: 0 }, opened = 0;
+
+async function api(name, body) {
+  let r;
+  try {
+    r = await fetch('/api/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Token': TOKEN }, body: str(body || {}) });
+  } catch { throw new Error('No answer from sfx ui. Is it still running? Your edits are still in this page.'); }
+  if (!r.ok) { const e = await r.json(); throw Object.assign(new Error(e.error), e); }
+  return r;
+}
+const call = async (name, body) => (await api(name, body)).json();
+const note = t => { $('note').textContent = t || ''; };
+const fail = t => { $('error').hidden = !t; $('error').textContent = t || ''; };
+const guard = f => async (...a) => { try { await f(...a); } catch (e) { fail(e.message); } };
+const dirty = () => !!doc && str(doc) !== saved;
+
+function ask(title, text, buttons, fields) { // resolves to the button's text, or '' for cancel and Escape
+  const d = $('dialog');
+  d.replaceChildren(h('form', { method: 'dialog' }, h('h2', { id: 'dtitle' }, title), text && h('p', {}, text), fields,
+    h('div', { class: 'row' }, h('button', { value: '', type: 'button', onclick: () => d.close('') }, 'Cancel'),
+      buttons.map((b, i) => h('button', { value: b, type: 'button', class: i === buttons.length - 1 ? 'main' : '', onclick: () => d.close(b) }, b)))));
+  d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); d.close(buttons.at(-1)); });
+  d.returnValue = '';
+  d.showModal();
+  return new Promise(ok => d.addEventListener('close', () => ok(d.returnValue), { once: true }));
+}
+
+// ---------- files ----------
+async function relist() {
+  const r = await call('list');
+  meta = r; items = r.items;
+  $('folder').textContent = r.folder;
+  const icon = k => k === 'music' ? s('svg', { width: 14, height: 14, 'aria-hidden': 'true' }, s('circle', { cx: 4, cy: 11, r: 3, fill: '#ffc470' }), s('rect', { x: 6, y: 1, width: 1.6, height: 10, fill: '#ffc470' }))
+    : s('svg', { width: 14, height: 14, 'aria-hidden': 'true' }, [4, 10, 14, 7].map((v, i) => s('rect', { x: i * 4, y: 7 - v / 2, width: 2, height: v, fill: '#7cc4ff' })));
+  const group = (title, k) => { const l = items.filter(i => i.kind === k); return l.length ? [h('h2', {}, title), l.map(i => h('button', { 'data-k': 'file' + i.path, 'aria-current': String(i.path === path), onclick: guard(() => open(i.path)) }, icon(k), i.path))] : []; };
+  keep($('list'), [group('Sounds', 'sfx'), group('Music', 'music'), group('Cannot be read', 'broken'), items.length ? [] : h('p', { class: 'dim' }, 'No recipes here yet. Make one with: sfx new claw')]);
+}
+
+async function open(p) {
+  if (dirty()) {
+    const a = await ask('Unsaved changes', path + ' has changes that are not saved.', ['Discard them', 'Save first']);
+    if (!a || a === 'Save first' && !await save()) return;
+  }
+  stop();
+  show(await call('load', { path: p }));
+}
+
+function show(r, keepView) {
+  const d = parse(r.doc);
+  opened++;
+  if (!keepView) { mute = new Set(); solo = new Set(); take = 1; layer = track = ''; part = 0; cur = { step: 0, row: 0 }; }
+  path = r.path; kind = r.kind; hash = r.hash; doc = d; saved = str(d); undo = []; editKey = '';
+  buffer = null; bars = []; fresh = false; grid = null;
+  history.replaceState(null, '', '#' + encodeURIComponent(path));
+  fail(''); note('');
+  $('empty').hidden = true; $('editor').hidden = false;
+  for (const b of $('list').querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.k === 'file' + path));
+  $('body').replaceChildren();
+  draw(); refresh();
+}
+
+let saving = false;
+async function save(to, overwrite) {
+  if (!doc || saving) return false;
+  saving = true;
+  const sent = str(doc);
+  let r;
+  try { r = await call('save', { path, to, doc, hash, overwrite: !!overwrite }); }
+  catch (e) {
+    saving = false;
+    if (e.exists) return await ask('Replace this file?', e.message + '. Replacing it cannot be undone here.', ['Replace']) ? save(to, true) : false;
+    if (e.conflict) {
+      const a = await ask('The file changed', e.message + ', perhaps by an agent or the command line. Reloading drops your edits here; overwriting drops the changes there.', ['Reload from disk', 'Overwrite']);
+      if (a === 'Overwrite') return save(to, true);
+      if (a) show(await call('load', { path }), true);
+      return false;
+    }
+    fail(e.message); return false;
+  }
+  saving = false;
+  if (r.path !== path) { show(r, true); await relist(); } // links to style and samples may have been rewritten
+  else { hash = r.hash; saved = sent; if (!dirty()) { doc = parse(r.doc); saved = str(doc); draw(); } fail(''); status(); }
+  note('Saved ' + r.path);
+  return true;
+}
+
+async function saveAs() {
+  const name = h('input', { value: path, 'aria-label': 'File name', spellcheck: 'false' });
+  if (!await ask('Save as', 'A name inside the open folder.', ['Save'], h('label', {}, 'File name', name))) return;
+  const to = name.value.trim().replaceAll('\\', '/');
+  if (to) await save(/\.json$/i.test(to) ? to : to + '.json');
+}
+
+async function exportAudio() {
+  const name = h('input', { value: path.replace(/\.json$/i, ''), spellcheck: 'false' });
+  const format = h('select', {}, ['ogg', 'mp3', 'wav'].map(f => h('option', { value: f }, f.toUpperCase() + (f === 'mp3' && doc.loop ? ' (adds a gap when looped)' : ''))));
+  const takes = h('input', { type: 'number', min: 1, max: 99, value: 1 }), mono = h('input', { type: 'checkbox' });
+  if (!await ask('Export', dirty() ? 'This exports what you hear now, including changes that are not saved. Muted parts are included.' : 'Muted parts are included.', ['Export'],
+    [h('label', {}, 'File name', name), h('label', {}, 'Format', format), h('label', {}, 'Takes', takes), h('label', {}, 'Mono', mono)])) return;
+  const ext = '.' + format.value, base = name.value.trim().replaceAll('\\', '/');
+  const body = { path, doc: parse(str(doc)), to: base.toLowerCase().endsWith(ext) ? base : base + ext, takes: +takes.value, mono: mono.checked };
+  $('export').disabled = true; fail(''); note('Exporting…');
+  try {
+    let r;
+    try { r = await call('export', body); }
+    catch (e) {
+      if (!e.exists) throw e;
+      note('');
+      if (!await ask('Replace existing audio?', e.message + '.', ['Replace'])) return;
+      note('Exporting…');
+      r = await call('export', { ...body, overwrite: true });
+    }
+    note('Wrote ' + r.files.join(', '));
+  } catch (e) { note(''); throw e; } finally { $('export').disabled = false; }
+}
+
+async function checkDisk() { // an agent may have edited the file while this page was in the background
+  if (!doc || saving || $('dialog').open) return;
+  const p = path, before = hash;
+  let r; try { r = await call('load', { path: p }); } catch { return; } // half-written or gone: saving will tell
+  if (p !== path || before !== hash || r.hash === hash) return;
+  if (dirty()) note(path + ' changed on disk. Saving will ask whether to reload or overwrite.');
+  else { stop(); show(r, true); note('Reloaded: the file changed on disk.'); }
+}
+
+// ---------- editing ----------
+function edit(key, change, redraw) { // quick repeats of one edit, such as a slider drag, undo together
+  if (key !== editKey || Date.now() - editAt > 800) { undo.push(str(doc)); if (undo.length > 200) undo.shift(); }
+  editKey = key; editAt = Date.now();
+  change();
+  note('');
+  if (redraw) draw(); else status();
+  refresh();
+}
+function undoLast() {
+  if (!undo.length) return;
+  doc = parse(undo.pop()); editKey = '';
+  draw(); refresh();
+}
+function status() {
+  $('dirty').hidden = !dirty(); $('undo').disabled = !undo.length;
+  $('title').textContent = path; document.title = (dirty() ? '* ' : '') + path + ' - sfx';
+  if (kind === 'music') transportState();
+}
+
+// One request at a time: edits made meanwhile lead to one more afterwards.
+let timer = 0, busy = null, again = false;
+function refresh() { fresh = false; clearTimeout(timer); again = true; timer = setTimeout(settle, 120); if (kind === 'music') transportState(); }
+function settle() {
+  clearTimeout(timer);
+  busy ||= (async () => { while (again) { again = false; await (kind === 'music' ? checkMusic() : renderSound()); } })().finally(() => { busy = null; });
+  return busy;
+}
+const skipped = names => names.filter(n => solo.size ? !solo.has(n) : mute.has(n));
+
+async function sound(body) {
+  const r = await api('render', body);
+  const b = JSON.parse(decodeURIComponent(r.headers.get('X-Bars')));
+  // An offline context decodes without needing a click first, and keeps the exact length for looping.
+  return [await new OfflineAudioContext(2, 1, RATE).decodeAudioData(await r.arrayBuffer()), b];
+}
+async function renderSound() {
+  const id = opened;
+  try {
+    const [a, b] = await sound({ path, doc, take, skip: skipped(Object.keys(doc.layers)) });
+    if (id !== opened) return;
+    buffer = a; bars = b; fresh = true; fail(''); timeline();
+  } catch (e) { if (id === opened) fail(e.message); }
+}
+
+let audio, source, startedAt = 0;
+function start(buf, loop) {
+  stop();
+  audio ||= new AudioContext({ sampleRate: RATE });
+  audio.resume();
+  const me = source = new AudioBufferSourceNode(audio, { buffer: buf, loop });
+  me.connect(audio.destination);
+  me.onended = () => { if (source === me) { source = null; if (kind === 'music') transportState(); } };
+  me.start(); startedAt = audio.currentTime;
+  if (kind === 'music') transportState();
+  requestAnimationFrame(playhead);
+}
+function stop() { const x = source; source = null; x?.stop(); }
+function playhead() {
+  const l = $('playhead');
+  if (!source || !l) { l?.setAttribute('opacity', 0); return; }
+  const t = (audio.currentTime - startedAt) % source.buffer.duration, x = l.dataset.scale * t;
+  l.setAttribute('x1', x); l.setAttribute('x2', x); l.setAttribute('opacity', 1);
+  requestAnimationFrame(playhead);
+}
+async function playSound() {
+  if (!fresh) { audio ||= new AudioContext({ sampleRate: RATE }); await settle(); if (again) await settle(); }
+  if (fresh && kind === 'sfx') start(buffer, false);
+}
+
+// ---------- controls ----------
+let lost = ''; // had the focus, and is drawn later in the same draw()
+function keep(box, kids) { // redraw without losing keyboard focus or scroll position
+  const f = document.activeElement?.dataset?.k || lost, scroll = [...box.querySelectorAll('[data-scroll]')].map(e => [e.dataset.scroll, e.scrollLeft, e.scrollTop]);
+  box.replaceChildren(...kids.flat(9).filter(Boolean));
+  for (const [k, x, y] of scroll) { const e = box.querySelector(`[data-scroll="${k}"]`); if (e) { e.scrollLeft = x; e.scrollTop = y; } }
+  if (!f || document.activeElement?.dataset?.k === f) return;
+  const e = [...box.querySelectorAll('[data-k]')].find(e => e.dataset.k === f);
+  lost = e ? '' : f;
+  e?.focus({ preventScroll: true });
+}
+
+// Wide ranges such as 0 to 20000 Hz use a curved slider, so that small values stay reachable.
+const whole = { beats: 1, drum: 1, bars: 1 };
+function curve(f) {
+  const bend = !whole[f.name] && f.lo < 1 && f.hi - f.lo > 4, zero = Math.min(f.hi, Math.max(f.lo, 0));
+  return bend ? {
+    lo: f.lo < zero ? -1 : 0, hi: f.hi > zero ? 1 : 0,
+    pos: v => v < zero ? -Math.cbrt((zero - v) / (zero - f.lo)) : f.hi > zero ? Math.cbrt((v - zero) / (f.hi - zero)) : 0,
+    val: p => p < 0 ? zero + p ** 3 * -(f.lo - zero) : zero + p ** 3 * (f.hi - zero),
+  } : { lo: f.lo, hi: f.hi, pos: v => v, val: p => p };
+}
+function num(f, obj, key, label, withLabel = true) {
+  const c = curve(f), id = key + '.' + f.name, name = label + ' ' + f.name, now = obj[f.name] ?? 0;
+  const round = v => whole[f.name] ? Math.round(v) : +(Math.abs(v) < 1 ? v.toFixed(3) : v.toPrecision(4));
+  const range = h('input', { type: 'range', min: c.lo, max: c.hi, step: whole[f.name] ? 1 : (c.hi - c.lo) / 400, 'aria-label': name + ' slider', 'aria-valuetext': now, 'data-k': id + 'r', title: f.doc });
+  const box = h('input', { type: 'number', min: f.lo, max: f.hi, step: whole[f.name] ? 1 : 'any', 'aria-label': name, 'data-k': id + 'n', title: f.doc });
+  range.value = c.pos(now); box.value = now;
+  const set = v => { v = Math.min(f.hi, Math.max(f.lo, v)); edit(id, () => { obj[f.name] = v; }); return v; };
+  range.addEventListener('input', () => { box.value = set(round(c.val(+range.value))); range.setAttribute('aria-valuetext', box.value); });
+  box.addEventListener('change', () => { if (!Number.isFinite(box.valueAsNumber)) { box.value = obj[f.name] ?? 0; return; } const v = set(whole[f.name] ? Math.round(+box.value) : +box.value); box.value = v; range.value = c.pos(v); });
+  return h('div', { class: 'num', title: f.doc }, withLabel && h('span', {}, f.name.replaceAll('_', ' ')), range, box);
+}
+function choice(name, label, obj, key, opts, after) {
+  const e = h('select', { 'aria-label': label + ' ' + name, 'data-k': key + '.' + name }, opts.map(o => h('option', { value: o }, o || 'none')));
+  e.value = obj[name] ?? '';
+  e.addEventListener('change', () => edit(key + '.' + name, () => { obj[name] = e.value; after?.(); }, true));
+  return h('label', { class: 'row' }, name, e);
+}
+function text(name, label, obj, key, cls) {
+  const e = h('input', { value: obj[name] ?? '', class: cls, spellcheck: 'false', 'aria-label': label + ' ' + name, 'data-k': key + '.' + name });
+  e.addEventListener('change', () => edit(key + '.' + name, () => { obj[name] = e.value.trim(); }));
+  return h('label', { class: 'row' }, name, e);
+}
+function check(name, label, obj, key, title) {
+  const e = h('input', { type: 'checkbox', 'aria-label': label + ' ' + name, 'data-k': key + '.' + name });
+  e.checked = !!obj[name];
+  e.addEventListener('change', () => edit(key + '.' + name, () => { obj[name] = e.checked; }));
+  return h('label', { class: 'row', title }, e, name);
+}
+function seed() {
+  const e = h('input', { value: str(doc.seed), class: 'w160', inputmode: 'numeric', 'data-k': 'seed', title: 'another seed gives other random details' });
+  e.addEventListener('change', () => {
+    const v = e.value.trim(); // a 64-bit whole number, kept exact
+    if (!/^-?\d{1,19}$/.test(v)) { e.value = str(doc.seed); note('The seed must be a whole number.'); return; }
+    edit('seed', () => { doc.seed = parse(str(Number(v)) === v ? v : JSON.rawJSON ? str(JSON.rawJSON(v.replace(/^(-?)0+(?=\d)/, '$1'))) : v); });
+  });
+  return h('label', { class: 'row' }, 'seed', e);
+}
+function takeBox() {
+  const e = h('input', { type: 'number', min: 1, max: 99, value: take, class: 'w60', 'data-k': 'take', title: 'take 1 is the recipe as written; others vary at random' });
+  e.addEventListener('change', () => { take = Math.min(99, Math.max(1, Math.round(+e.value) || 1)); e.value = take; refresh(); });
+  return h('label', { class: 'row' }, 'take', e);
+}
+function toggles(n) { // mute and solo
+  const b = (set, letter, word) => h('button', { 'aria-pressed': String(set.has(n)), 'aria-label': `${word} ${n} while listening`, title: word + ' while listening; not saved', 'data-k': letter + n, onclick: () => { set.delete(n) || set.add(n); draw(); refresh(); } }, letter);
+  return [b(mute, 'M', 'mute'), b(solo, 'S', 'solo')];
+}
+
+function draw() {
+  status();
+  if (kind === 'music') drawMusic(); else drawSound();
+  lost = '';
+}
+
+// ---------- sound ----------
+const onlyFor = { freq: 'tone modal pluck bubbles', freq_end: 'tone', jitter: 'tone', wave: 'tone', tuned: 'tone modal pluck bubbles', density: 'grains bubbles', spread: 'grains bubbles', start: 'sample', end: 'sample', pitch: 'sample', file: 'sample', reverse: 'sample' };
+function applies(l, name) { return !onlyFor[name] || !!l[name] || onlyFor[name].split(' ').includes(l.source); }
+function complete(l) { // a new choice may need a number that is still empty
+  if (/^(tone|modal|pluck|bubbles)$/.test(l.source) && !(l.freq >= 10)) l.freq = 220;
+  if (/^(grains|bubbles)$/.test(l.source) && !l.density) l.density = 100;
+  if ((l.source === 'grains' || l.filter) && !(l.cutoff >= 10)) l.cutoff = 2000;
+  if (l.sweep === 'env' && !l.cutoff_end) l.cutoff_end = 500;
+}
+
+function drawSound() {
+  const names = Object.keys(doc.layers).sort();
+  if (!names.includes(layer)) layer = names[0] || '';
+  keep($('transport'), [h('button', { class: 'main', onclick: guard(playSound), 'data-k': 'play', title: 'Space' }, 'Play'), takeBox(), h('span', { class: 'dim', id: 'length' })]);
+  const l = doc.layers[layer], key = 'layers.' + layer;
+  keep($('body'), [
+    h('section', {}, h('div', { class: 'time' }, h('div', {}, h('div', { class: 'wavegap' }), names.map(n => h('div', { class: 'lay' },
+      h('button', { class: 'name' + (n === layer ? ' on' : ''), 'aria-current': String(n === layer), title: n, 'data-k': 'name' + n, onclick: () => { layer = n; draw(); } }, n), toggles(n),
+      h('button', { 'aria-label': 'Delete layer ' + n, title: 'Delete', 'data-k': 'del' + n, onclick: () => edit('del', () => { delete doc.layers[n]; mute.delete(n); solo.delete(n); }, true) }, '×')))), h('div', { id: 'time' })),
+      h('div', { class: 'row' }, h('button', { onclick: guard(addLayer), 'data-k': 'add' }, 'Add layer'), h('span', { class: 'dim' }, 'Drag a bar to move a layer in time, or focus it and use the arrow keys (Shift for bigger steps).'))),
+    l && h('section', {}, h('h2', {}, 'Layer: ' + layer), h('div', { class: 'row' },
+      choice('source', layer, l, key, meta.choices.source, () => complete(l)),
+      applies(l, 'wave') && choice('wave', layer, l, key, meta.choices.wave),
+      choice('filter', layer, l, key, meta.choices.filter, () => complete(l)), choice('sweep', layer, l, key, meta.choices.sweep, () => complete(l)),
+      choice('material', layer, l, key, ['', 'auto', ...meta.materials]),
+      applies(l, 'tuned') && check('tuned', layer, l, key, "snap to the style's key"), applies(l, 'reverse') && check('reverse', layer, l, key, 'play the sample backwards'),
+      applies(l, 'file') && text('file', layer, l, key)),
+      h('p'), h('div', { class: 'nums' }, meta.fields.layer.filter(f => applies(l, f.name)).map(f => num(f, l, key, layer)))),
+    h('section', {}, h('h2', {}, 'Whole sound'), h('div', { class: 'row' }, choice('material', 'sound', doc, 'doc', meta.materials), seed(), text('style', 'sound', doc, 'doc')),
+      h('p'), h('div', { class: 'nums' }, meta.fields.recipe.map(f => num(f, doc, 'doc', 'sound'))))]);
+  timeline();
+}
+
+async function addLayer() {
+  const name = h('input', { value: 'layer' + (Object.keys(doc.layers).length + 1), spellcheck: 'false' }), src = h('select', {}, meta.choices.source.map(o => h('option', { value: o }, o)));
+  if (!await ask('Add layer', '', ['Add'], [h('label', {}, 'Name', name), h('label', {}, 'Source', src)])) return;
+  const n = name.value.trim();
+  if (!/^[\w-]+$/.test(n)) return fail('A layer name uses letters, digits, - and _.');
+  if (Object.hasOwn(doc.layers, n)) return fail('There is already a layer called ' + n + '.');
+  edit('add', () => { const l = { source: src.value, at: 0, gain: 1, decay: 0.2 }; complete(l); doc.layers[n] = l; layer = n; }, true);
+}
+
+let drag = null;
+function timeline() {
+  const box = $('time');
+  if (!box || drag || !bars.length || !buffer) return;
+  const W = box.clientWidth, H = 150, names = Object.keys(doc.layers).sort(), all = Object.fromEntries(bars.map(b => [b.name, b]));
+  const total = Math.max(buffer.duration, ...bars.map(b => b.start + b.len), 0.05), X = W / total;
+  $('length').textContent = `${buffer.duration.toFixed(2)} s`;
+  const L = buffer.getChannelData(0), R = buffer.getChannelData(1);
+  let top = '', low = '';
+  const step = L.length / Math.max(1, Math.round(buffer.duration * X));
+  for (let p = 0; p * step < L.length; p++) {
+    let a = 0, b = 0;
+    for (let i = Math.floor(p * step), e = Math.min(L.length, (p + 1) * step); i < e; i++) { a = Math.max(a, L[i], R[i]); b = Math.min(b, L[i], R[i]); }
+    top += `L${p} ${(66 - a * 58).toFixed(1)}`; low = `L${p} ${(66 - b * 58 + 0.5).toFixed(1)}` + low;
+  }
+  const unit = [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10].find(u => total / u <= 12) || 30, ticks = [];
+  for (let i = 0; i * unit < total; i++) ticks.push(s('line', { x1: i * unit * X, x2: i * unit * X, y1: 0, y2: H + names.length * 30, stroke: '#262b36' }), s('text', { x: i * unit * X + 3, y: 143 }, +(i * unit).toFixed(2) + ' s'));
+  const hit = doc.impact * X, silent = new Set(skipped(names));
+  keep(box, [s('svg', { height: H + names.length * 30, viewBox: `0 0 ${W} ${H + names.length * 30}`, role: 'group', 'aria-label': 'Waveform and layers on one time axis' },
+    ticks, s('path', { d: 'M0 66' + top + low + 'Z', fill: '#7cc4ff' }),
+    s('line', { x1: hit, x2: hit, y1: 0, y2: H + names.length * 30, stroke: '#ffc470', 'stroke-dasharray': '4 3' }), s('text', { x: Math.min(hit + 4, W - 40), y: 11 }, 'impact'),
+    names.map((n, i) => {
+      const b = all[n]; if (!b) return null; // just added: the render is on its way
+      const w = Math.max(6, b.len * X), y = H + i * 30 + 4, at = doc.layers[n].at || 0, x = Math.min(b.start * X, W - 6);
+      const label = s('text', { x: Math.min(x + 6, W - 60), y: y + 15, 'pointer-events': 'none', class: 'at' + (n === layer ? ' sel' : '') }, at + ' s');
+      const e = s('rect', { x, y, width: w, height: 22, rx: 4, class: 'bar' + (n === layer ? ' sel' : '') + (silent.has(n) ? ' off' : ''), tabindex: 0, role: 'slider', 'data-k': 'bar' + n,
+        'aria-label': `${n} start, seconds from impact`, 'aria-valuemin': -doc.impact, 'aria-valuemax': 20, 'aria-valuenow': at });
+      const move = v => +Math.min(20, Math.max(-doc.impact, v)).toFixed(3);
+      const commit = v => { layer = n; edit('drag' + n, () => { doc.layers[n].at = v; }, true); };
+      e.addEventListener('keydown', ev => {
+        const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[ev.key];
+        if (d) { ev.preventDefault(); const v = move((doc.layers[n].at || 0) + d * (ev.shiftKey ? 0.05 : 0.005)); e.setAttribute('aria-valuenow', v); label.textContent = v + ' s'; commit(v); }
+      });
+      e.addEventListener('pointerdown', ev => { if (ev.button) return; e.setPointerCapture(ev.pointerId); e.focus(); drag = { x: ev.clientX, v: at }; });
+      e.addEventListener('pointermove', ev => { if (!drag) return; drag.v = move(at + (ev.clientX - drag.x) / X); const nx = x + (drag.v - at) * X; e.setAttribute('x', nx); label.setAttribute('x', nx + 6); label.textContent = drag.v + ' s'; });
+      e.addEventListener('pointerup', () => { const d = drag; drag = null; if (!d) return; if (d.v !== at) commit(d.v); else if (layer !== n) { layer = n; draw(); } });
+      e.addEventListener('pointercancel', () => { drag = null; timeline(); });
+      return [e, label];
+    }).flat(), s('line', { id: 'playhead', 'data-scale': X, y1: 0, y2: 132, stroke: '#fff', opacity: 0 }))]);
+}
+
+// ---------- music ----------
+let working = 0, rendered = ''; // rendered: exactly what the last render was made from
+function listenDoc(one) { return one ? { ...doc, order: [doc.order[part]] } : doc; }
+const listenKey = one => str([take, skipped(Object.keys(doc.tracks)), listenDoc(one)]);
+let heardOne = false;
+function transportState() {
+  const st = $('mstate'); if (!st) return;
+  $('mstop').disabled = !source;
+  $('mall').disabled = $('mone').disabled = !!working;
+  if (working) return;
+  st.textContent = !buffer ? 'Not rendered yet; the whole piece takes about 10 s.' : (source ? 'Playing' : 'Ready') + (doc.loop ? ', looped' : '') + (heardOne ? ', one section' : '') + (rendered !== listenKey(heardOne) ? '. You changed something since: render again to hear it.' : '');
+}
+async function playMusic(one) {
+  audio ||= new AudioContext({ sampleRate: RATE }); audio.resume(); // now, while the click still counts
+  const want = listenKey(one), id = opened;
+  if (buffer && rendered === want) { start(buffer, !!doc.loop); return; }
+  const began = Date.now(), tick = () => { if ($('mstate')) $('mstate').textContent = `Rendering… ${Math.round((Date.now() - began) / 1000)} s. You can go on editing.`; };
+  working = setInterval(tick, 500); transportState(); tick(); fail('');
+  try {
+    const loop = !!doc.loop, [a] = await sound({ path, doc: listenDoc(one), take, skip: skipped(Object.keys(doc.tracks)) });
+    if (id === opened) { buffer = a; rendered = want; heardOne = one; clearInterval(working); working = 0; start(a, loop); }
+  } finally { clearInterval(working); working = 0; transportState(); }
+}
+
+async function checkMusic() { // validates the whole piece and works out the notes to draw
+  const id = opened, tr = track, sec = doc.order[part];
+  try {
+    const g = await call('grid', { path, doc, track: tr, section: sec });
+    if (id !== opened) return;
+    if (tr !== track || sec !== doc.order[part]) { again = true; return; }
+    grid = g; grid.pattern = doc.tracks[tr].parts?.[sec] || ''; grid.sec = sec; grid.track = tr;
+    fail(''); drawGrid();
+  } catch (e) { if (id === opened) { fail(e.message); grid = null; drawGrid(); } }
+}
+
+function drawMusic() {
+  const names = Object.keys(doc.tracks).sort(), order = doc.order || [];
+  if (!names.includes(track)) track = names[0] || '';
+  part = Math.max(0, Math.min(part, order.length - 1));
+  const sec = order[part], sx = doc.sections[sec], t = doc.tracks[track];
+  keep($('transport'), [h('button', { class: 'main', id: 'mall', 'data-k': 'mall', onclick: guard(() => playMusic(false)), title: 'Space' }, 'Render and play'), h('button', { id: 'mone', 'data-k': 'mone', onclick: guard(() => playMusic(true)), title: 'quicker, for working on one section' }, 'Only this section'),
+    h('button', { id: 'mstop', 'data-k': 'mstop', onclick: () => { stop(); transportState(); } }, 'Stop'), takeBox(), h('span', { id: 'mstate', class: 'dim', role: 'status' })]);
+  transportState();
+  const swap = d => edit('order', () => { [order[part], order[part + d]] = [order[part + d], order[part]]; part += d; }, true);
+  const vol = meta.fields.track.filter(f => /^(volume|pan|send)$/.test(f.name));
+  const secNum = (name, lo, hi, doc) => num({ name, lo, hi, doc }, sx, 'sections.' + sec, sec);
+  const chords = sx && h('input', { value: sx.chords, class: 'grow', spellcheck: 'false', 'aria-label': sec + ' chords', 'data-k': 'chords', title: 'one per bar, repeating' });
+  chords?.addEventListener('change', () => edit('chords' + sec, () => { sx.chords = chords.value.trim(); }, true));
+  const add = h('select', { 'aria-label': 'Section to add', 'data-k': 'addsec' }, Object.keys(doc.sections).sort().map(n => h('option', { value: n }, n)));
+  keep($('body'), [
+    h('section', {}, h('h2', {}, 'Sections, in order'), h('div', { class: 'strip' }, order.map((n, i) => {
+      const x = doc.sections[n], b = h('button', { class: i === part ? 'on' : '', 'aria-current': String(i === part), 'data-k': 'part' + i, title: x?.chords, onclick: () => { part = i; cur.step = 0; draw(); refreshGrid(); } }, h('span', {}, n), h('span', { class: 'dim' }, (x?.bars || '?') + ' bars'), h('span', { class: 'dim' }, x?.chords));
+      b.style.flex = `${x?.bars || 1} 1 0`; return b;
+    })), h('p'), sx && [h('div', { class: 'row' }, h('strong', {}, sec), 'chords', chords,
+      h('button', { disabled: part < 1, 'data-k': 'left', onclick: () => swap(-1) }, 'Move left'), h('button', { disabled: part >= order.length - 1, 'data-k': 'right', onclick: () => swap(1) }, 'Move right'),
+      h('button', { disabled: order.length < 2, 'data-k': 'remove', title: 'the section itself is kept', onclick: () => edit('order', () => order.splice(part, 1), true) }, 'Remove'), add,
+      h('button', { 'data-k': 'insert', onclick: () => edit('order', () => { order.splice(++part, 0, add.value); }, true) }, 'Add after')),
+      h('p'), h('div', { class: 'nums' }, secNum('bars', 1, 64, 'length in bars'), secNum('from', 0, 1.5, 'intensity where it starts'), secNum('to', 0, 1.5, 'intensity where it ends'))]),
+    h('section', {}, h('h2', {}, 'Tracks'), h('div', { class: 'tracks', 'data-scroll': 'tracks', tabindex: -1 }, h('table', {}, h('thead', {}, h('tr', {}, ['Track', 'Plays', 'Listen', 'Volume', 'Pan', 'Send'].map(x => h('th', { scope: 'col' }, x)))),
+      h('tbody', {}, names.map(n => { const x = doc.tracks[n]; return h('tr', {}, h('td', {}, h('button', { class: n === track ? 'on' : '', 'aria-current': String(n === track), 'data-k': 'track' + n, onclick: () => { track = n; draw(); refreshGrid(); } }, n)),
+        h('td', { class: 'dim' }, x.instrument || x.sound || 'drum key ' + x.drum), h('td', {}, h('div', { class: 'row' }, toggles(n))), vol.map(f => h('td', {}, num(f, x, 'tracks.' + n, n, false)))); }))))),
+    t && h('section', {}, h('h2', {}, `Notes: ${track} in ${sec}`), h('div', { id: 'grid' }), h('p'),
+      h('details', {}, h('summary', {}, 'More settings for ' + track), h('p'), h('div', { class: 'nums' }, meta.fields.track.filter(f => !vol.includes(f) && (f.name !== 'drum' || t.drum)).map(f => num(f, t, 'tracks.' + track, track))),
+        h('div', { class: 'row' }, t.instrument && text('instrument', track, t, 'tracks.' + track), t.sound && text('sound', track, t, 'tracks.' + track), t.instrument && text('low', track, t, 'tracks.' + track, 'w60'), text('stem', track, t, 'tracks.' + track, 'w90')))),
+    h('section', {}, h('h2', {}, 'Whole piece'), h('div', { class: 'row' }, text('key', 'music', doc, 'doc'), check('loop', 'music', doc, 'doc'), seed(), text('style', 'music', doc, 'doc')), h('p'), h('div', { class: 'nums' }, meta.fields.music.map(f => num(f, doc, 'doc', 'music'))))]);
+  drawGrid();
+}
+function refreshGrid() { again = true; settle(); }
+
+// The pattern text is the truth. A grid edit replaces one step's token and leaves every
+// other character as it was.
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const keyName = k => NAMES[k % 12] + (Math.floor(k / 12) - 1);
+const isBlack = k => NAMES[k % 12].length > 1;
+const splitBars = p => p.trim() ? p.split('|') : ['. . . . . . . .'];
+const tokens = bar => [...bar.matchAll(/\S+/g)];
+function withToken(pattern, bar, step, tok) {
+  const b = splitBars(pattern), i = bar % b.length, m = tokens(b[i])[step];
+  b[i] = b[i].slice(0, m.index) + tok + b[i].slice(m.index + m[0].length);
+  return b.join('|');
+}
+function readGrid() { // every step of the section, with what sounds in it
+  const pats = splitBars(grid.pattern).map(tokens), steps = [];
+  let held = [];
+  grid.bars.forEach((chord, b) => pats[b % pats.length].forEach((m, i, all) => {
+    const tok = m[0], c = grid.chords[chord], st = { b, i, n: all.length, tok, chord, notes: [] };
+    if (tok === '.') held = [];
+    else if (tok === '-') st.notes = held.map(k => ({ k, hold: true }));
+    else { tok.split(',').forEach((txt, p) => (c.keys[txt] || []).forEach(k => st.notes.push({ k, p, txt }))); held = st.notes.map(n => n.k); }
+    steps.push(st);
+  }));
+  return steps;
+}
+
+function drawGrid() {
+  const box = $('grid'); if (!box) return;
+  const sec = doc.order[part], t = doc.tracks[track], pattern = t.parts?.[sec] || '';
+  const area = h('textarea', { rows: 3, spellcheck: 'false', 'aria-label': 'Pattern as text', 'data-k': 'pattern', 'aria-describedby': 'help' });
+  area.value = pattern;
+  if (document.activeElement?.dataset?.k === 'pattern') area.value = document.activeElement.value; // still typing
+  const setPattern = (p, key) => edit('pattern' + (key || ''), () => { t.parts ||= {}; if (p.trim()) t.parts[sec] = p; else delete t.parts[sec]; });
+  area.addEventListener('input', () => setPattern(area.value, sec + track));
+  const help = h('p', { class: 'dim', id: 'help' }, 'Bars split by |, equal steps by spaces. . rest, - hold, 1-15 scale degree above the chord root, c chord, D4 exact note, x hit; ^ _ octave, ! accent, ? ghost, 1,5 stack. A short pattern repeats, so changing one bar changes its repeats.');
+  const good = grid && grid.sec === sec && grid.track === track && grid.pattern === pattern;
+  if (!good) { // keep the old picture while the server reads the new pattern
+    const old = box.querySelector('.grid');
+    if (old && !$('error').hidden) old.replaceWith(h('p', { class: 'dim' }, 'The grid returns when the problem above is fixed.'));
+    else if (!old) keep(box, [h('p', { class: 'dim' }, 'Reading the pattern…'), area, help]);
+    if (box.dataset.for !== sec + '/' + track) { box.dataset.for = sec + '/' + track; keep(box, [h('p', { class: 'dim' }, 'Reading the pattern…'), area, help]); }
+    else { const live = box.querySelector('textarea'); if (live && document.activeElement !== live) live.value = pattern; }
+    return;
+  }
+  box.dataset.for = sec + '/' + track;
+  const steps = readGrid(), used = steps.flatMap(x => x.notes.map(n => n.k)), CELL = 16, RH = 14;
+  let rows = [grid.key];
+  if (!grid.drum) { rows = []; for (let k = Math.min(127, Math.max(grid.low + 24, ...used)); k >= Math.max(0, Math.min(grid.low - 5, ...used)); k--) rows.push(k); }
+  const rh = grid.drum ? 34 : RH, BW = CELL * Math.max(8, ...steps.map(x => x.n)), W = BW * grid.bars.length, H = rows.length * rh;
+  const X = x => x.b * BW + x.i * BW / x.n, Y = k => rows.indexOf(k) * rh;
+  const pats = splitBars(pattern).length, exact = /(^|[\s,|])[A-G][#b]?-?\d/.test(pattern);
+  const bg = [];
+  rows.forEach((k, i) => { if (!grid.drum && isBlack(k)) bg.push(s('rect', { x: 0, y: i * rh, width: W, height: rh, fill: '#1c2029' })); if (k % 12 === 0) bg.push(s('line', { x1: 0, x2: W, y1: (i + 1) * rh, y2: (i + 1) * rh, stroke: '#4a5266' })); });
+  for (const x of steps) bg.push(s('line', { x1: X(x), x2: X(x), y1: 0, y2: H, stroke: x.i ? '#2a2f3b' : '#6a7389' }));
+  const head = grid.bars.flatMap((c, b) => [s('line', { x1: b * BW, x2: b * BW, y1: 0, y2: 34, stroke: '#6a7389' }), s('text', { x: b * BW + 5, y: 14 }, `${b + 1}  ${c}`), b >= pats && s('text', { x: b * BW + 5, y: 28 }, `repeats bar ${b % pats + 1}`)]).filter(Boolean);
+  const shapes = steps.flatMap(x => x.notes.map(n => { const w = BW / x.n, loud = n.txt?.includes('!'), soft = n.txt?.includes('?');
+    return s('rect', { x: X(x) + (n.hold ? 0 : 1), y: Y(n.k) + 2, width: n.hold ? w - 1 : w - 1, height: rh - 4, rx: n.hold ? 0 : 3, fill: n.hold ? '#3c6c94' : loud ? '#ffc470' : soft ? '#8a97ad' : '#7cc4ff' }, s('title', {}, n.hold ? 'hold' : n.txt)); }));
+  cur.step = Math.min(cur.step, steps.length - 1); cur.row = Math.min(cur.row, rows.length - 1);
+  const mark = s('rect', { fill: 'none', stroke: '#fff', 'stroke-width': 1.5, 'pointer-events': 'none', opacity: 0 }), say = h('span', { class: 'dim', role: 'status' }, 'Click a cell, or focus the grid and use the arrow keys and Enter.');
+  const describe = (x, k) => { const n = x.notes.find(n => n.k === k); return `Bar ${x.b + 1}, step ${x.i + 1} of ${x.n}${grid.drum ? '' : ', ' + keyName(k)}: ${n ? n.hold ? 'held' : 'plays ' + n.txt : 'empty'}. Step is written ${x.tok}`; };
+  const point = () => { const x = steps[cur.step], k = rows[cur.row]; put(mark, { x: X(x), y: Y(k), width: BW / x.n, height: rh, opacity: 1 }, []); say.textContent = describe(x, k); };
+  const act = () => {
+    const x = steps[cur.step], k = rows[cur.row], n = x.notes.find(n => n.k === k), ps = x.tok.split(',');
+    let tok, what;
+    const flip = mk => { const other = mk === '!' ? '?' : '!'; ps[n.p] = n.txt.includes(mk) ? n.txt.replaceAll(mk, '') : n.txt.replaceAll(other, '') + mk; return ps.join(','); };
+    if (tool === 'accent' || tool === 'ghost') {
+      if (!n || n.hold) { say.textContent = 'Choose the start of a note to change its loudness.'; return; }
+      tok = flip(tool === 'accent' ? '!' : '?'); what = 'now ' + tok;
+    } else if (tool === 'hold') {
+      if (x.tok !== '.' && x.tok !== '-') { say.textContent = `This step already plays ${x.tok}. Remove it first to hold the note before it.`; return; }
+      tok = x.tok === '-' ? '.' : '-'; what = tok === '-' ? 'holds the note before it' : 'rest';
+    } else if (n?.hold) { tok = '.'; what = 'note ends here'; }
+    else if (n) { ps.splice(n.p, 1); tok = ps.join(',') || '.'; what = 'removed ' + n.txt; }
+    else {
+      const add = grid.drum ? 'x' : exact ? keyName(k) : grid.chords[x.chord].add[k] || keyName(k);
+      if (grid.drum && x.notes.length && x.tok !== '-') return;
+      tok = x.tok === '.' || x.tok === '-' ? add : x.tok + ',' + add; what = 'added ' + add;
+    }
+    setPattern(withToken(pattern, x.b, x.i, tok));
+    const same = grid.bars.filter((c, b) => b % pats === x.b % pats).length;
+    note(`Bar ${x.b + 1}, step ${x.i + 1}: ${what}${same > 1 ? `, in all ${same} bars that repeat it` : ''}.`);
+    area.value = t.parts[sec] || '';
+  };
+  const cells = s('svg', { class: 'cells', width: W, height: H, tabindex: 0, role: 'application', 'aria-label': 'Note grid. Arrow keys move, Enter adds or removes.', 'data-k': 'cells' }, bg, shapes, mark);
+  cells.addEventListener('focus', () => { if (cells.matches(':focus-visible')) point(); });
+  cells.addEventListener('click', ev => {
+    const r = cells.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
+    cur.row = Math.min(rows.length - 1, Math.max(0, Math.floor(py / rh)));
+    cur.step = steps.findLastIndex(x => X(x) <= px); if (cur.step < 0) cur.step = 0;
+    point(); act();
+  });
+  cells.addEventListener('keydown', ev => {
+    const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+    if (m) {
+      ev.preventDefault();
+      cur.step = Math.max(0, Math.min(steps.length - 1, cur.step + m[0])); cur.row = Math.max(0, Math.min(rows.length - 1, cur.row + m[1])); point();
+      const x = X(steps[cur.step]), y = Y(rows[cur.row]), g = cells.closest('.grid');
+      if (x < g.scrollLeft) g.scrollLeft = x; else if (x + 100 > g.scrollLeft + g.clientWidth) g.scrollLeft = x + 100 - g.clientWidth;
+      if (y < g.scrollTop) g.scrollTop = y; else if (y + 80 > g.scrollTop + g.clientHeight) g.scrollTop = y + 80 - g.clientHeight;
+    } else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); point(); act(); }
+  });
+  const keys = s('svg', { class: 'keys', width: 44, height: H, 'aria-hidden': 'true' }, rows.map((k, i) => s('text', { x: 6, y: i * rh + rh / 2 + 4 }, grid.drum ? 'x' : keyName(k))));
+  const words = { note: 'Add / remove', hold: 'Hold', accent: 'Accent', ghost: 'Ghost' };
+  const view = box.dataset.view === sec + '/' + track;
+  box.dataset.view = sec + '/' + track;
+  keep(box, [h('div', { class: 'row' }, Object.entries(words).map(([v, w]) => h('button', { 'aria-pressed': String(tool === v), 'data-k': 'tool' + v, onclick: () => { tool = v; drawGrid(); } }, w)),
+    h('button', { disabled: !pattern || pats >= grid.bars.length, 'data-k': 'unroll', title: 'write every bar out, to change one without its repeats; sounds the same', onclick: () => { const p = splitBars(pattern); setPattern(grid.bars.map((_, b) => p[b % p.length].trim()).join(' | ')); } }, 'Write out repeats'), say),
+    h('p'), h('div', { class: 'grid', 'data-scroll': 'grid' }, h('div', { class: 'head' }, s('svg', { class: 'keys', width: 44, height: 34 }), s('svg', { width: W, height: 34 }, head)), h('div', {}, keys, cells)), h('p'), area, help]);
+  if (!view) box.querySelector('.grid').scrollTop = used.length ? Math.max(0, Y(Math.max(...used)) - 40) : 0;
+  if (document.activeElement === cells) point();
+}
+
+// ---------- start ----------
+$('undo').onclick = undoLast;
+$('save').onclick = guard(() => save());
+$('saveas').onclick = guard(saveAs);
+$('export').onclick = guard(exportAudio);
+$('relist').onclick = guard(relist);
+addEventListener('keydown', guard(async e => {
+  if (!doc || $('dialog').open) return;
+  const typing = e.target.matches('textarea, select, input:not([type=range]):not([type=checkbox])');
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); document.activeElement?.blur?.(); await save(); }
+  else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); undoLast(); }
+  else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); if (source) { stop(); status(); } else await (kind === 'music' ? !working && playMusic(false) : playSound()); }
+}));
+addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
+addEventListener('focus', guard(checkDisk));
+let sized = 0;
+addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => kind === 'sfx' && timeline(), 150); });
+guard(async () => {
+  await relist();
+  const p = decodeURIComponent(location.hash.slice(1));
+  const first = items.find(i => i.path === p) || items.find(i => i.kind !== 'broken');
+  if (first) await open(first.path);
+})();
+</script>
+</body>
+</html>

@@ -30,6 +30,8 @@ const usage = `sfx: game sounds from editable JSON recipes
       --png x.png --take N          also draw a spectrogram; pick the variation
   sfx import <audio>                copy a recording into samples/ for "sample" layers
       --source URL --license CC0 --dir samples
+  sfx ui [folder]                   edit the recipes in a folder on a local web page
+      --port N --no-open            fixed port; do not open the browser
   sfx fields                        every recipe field, its range and meaning
 
 Music patterns: bars split by |, equal steps by spaces. . rest, - hold, 1-15 scale degree
@@ -87,6 +89,8 @@ func run(args []string) (any, string, error) {
 	loops := fs.Int("loops", 1, "")
 	stems := fs.Bool("stems", false, "")
 	dir := fs.String("dir", "samples", "")
+	port := fs.Int("port", 0, "")
+	noOpen := fs.Bool("no-open", false, "")
 	var pos []string
 	for rest := args[1:]; ; { // allow flags after file names
 		if err := fs.Parse(rest); err != nil {
@@ -361,6 +365,9 @@ func run(args []string) (any, string, error) {
 			fmt.Fprintf(&s, "%d:%d %s\n", p.BankNumber, p.PatchNumber, p.Name)
 		}
 		return map[string]any{"instruments": names}, s.String(), nil
+
+	case "ui":
+		return nil, "", serveUI(append(pos, ".")[0], *port, !*noOpen, fs.Lookup("json").Value.String() == "true")
 
 	case "fields":
 		type doc struct {
