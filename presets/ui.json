@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "action": "ui",
+  "material": "bone",
+  "weight": 0.5,
+  "force": 0.45,
+  "seed": 1,
+  "vary": 0.1,
+  "impact": 0.002,
+  "room": 0.04,
+  "peak_db": -8,
+  "layers": {
+    "click": {
+      "source": "noise",
+      "at": 0,
+      "gain": 0.4,
+      "decay": 0.012,
+      "filter": "high",
+      "cutoff": 2600
+    },
+    "body": {
+      "source": "modal",
+      "at": 0,
+      "gain": 0.8,
+      "decay": 0.35,
+      "freq": 900
+    },
+    "tone": {
+      "source": "tone",
+      "at": 0,
+      "gain": 0.22,
+      "decay": 0.09,
+      "wave": "triangle",
+      "freq": 587,
+      "tuned": true
+    }
+  }
+}

@@ -1,0 +1,4 @@
+*.exe
+/out/
+/soundfonts/*.sf2
+/downloads/

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "action": "pickup",
+  "material": "glass",
+  "weight": 0.45,
+  "force": 0.5,
+  "seed": 1,
+  "vary": 0.2,
+  "impact": 0.01,
+  "room": 0.2,
+  "peak_db": -4,
+  "style": "style.json",
+  "layers": {
+    "drop": {
+      "source": "bubbles",
+      "at": 0,
+      "gain": 0.6,
+      "decay": 0.14,
+      "freq": 560,
+      "density": 60,
+      "spread": 0.9
+    },
+    "glint": {
+      "source": "modal",
+      "at": 0.105,
+      "gain": 0.14,
+      "decay": 0.9,
+      "freq": 1400,
+      "tuned": true
+    },
+    "gulp": {
+      "source": "tone",
+      "at": 0,
+      "gain": 0.6,
+      "attack": 0.004,
+      "decay": 0.13,
+      "freq": 210,
+      "freq_end": 620
+    },
+    "note1": {
+      "source": "pluck",
+      "at": 0.03,
+      "gain": 0.45,
+      "decay": 0.8,
+      "freq": 440,
+      "tuned": true
+    },
+    "note2": {
+      "source": "pluck",
+      "at": 0.105,
+      "gain": 0.5,
+      "decay": 1.1,
+      "freq": 700,
+      "tuned": true
+    }
+  }
+}

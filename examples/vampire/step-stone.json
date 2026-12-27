@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "action": "step",
+  "material": "stone",
+  "weight": 0.5,
+  "force": 0.45,
+  "seed": 1,
+  "vary": 0.5,
+  "impact": 0.01,
+  "room": 0.14,
+  "peak_db": -6,
+  "style": "style.json",
+  "layers": {
+    "contact": {
+      "source": "noise",
+      "at": 0,
+      "gain": 0.8,
+      "decay": 0.035,
+      "filter": "band",
+      "cutoff": 1900,
+      "q": 0.7,
+      "material": "auto"
+    },
+    "grit": {
+      "source": "grains",
+      "at": 0.008,
+      "gain": 0.55,
+      "attack": 0.01,
+      "decay": 0.16,
+      "cutoff": 3600,
+      "density": 260,
+      "spread": 1.2,
+      "material": "auto"
+    },
+    "heel": {
+      "source": "modal",
+      "at": 0,
+      "gain": 0.5,
+      "decay": 0.45,
+      "freq": 520
+    },
+    "thud": {
+      "source": "tone",
+      "at": 0,
+      "gain": 0.3,
+      "decay": 0.11,
+      "freq": 150,
+      "freq_end": 80
+    },
+    "toe": {
+      "source": "noise",
+      "at": 0.075,
+      "gain": 0.4,
+      "attack": 0.004,
+      "decay": 0.05,
+      "filter": "band",
+      "cutoff": 1300,
+      "q": 0.8,
+      "material": "auto"
+    }
+  }
+}

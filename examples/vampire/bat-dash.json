@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "action": "dash",
+  "material": "flesh",
+  "weight": 0.4,
+  "force": 0.5,
+  "seed": 1,
+  "vary": 0.35,
+  "impact": 0.14,
+  "room": 0.18,
+  "peak_db": -3,
+  "style": "style.json",
+  "layers": {
+    "air": {
+      "source": "noise",
+      "at": -0.14,
+      "gain": 1,
+      "attack": 0.14,
+      "hold": 0.02,
+      "decay": 0.45,
+      "filter": "band",
+      "cutoff": 1700,
+      "cutoff_end": 300,
+      "sweep": "env",
+      "q": 1.1
+    },
+    "body": {
+      "source": "noise",
+      "at": -0.12,
+      "gain": 0.6,
+      "attack": 0.12,
+      "decay": 0.4,
+      "filter": "low",
+      "cutoff": 380
+    },
+    "shadow": {
+      "source": "tone",
+      "at": -0.1,
+      "gain": 0.16,
+      "attack": 0.1,
+      "decay": 0.5,
+      "freq": 220,
+      "freq_end": 110,
+      "tuned": true
+    },
+    "wings": {
+      "source": "noise",
+      "at": -0.1,
+      "gain": 0.6,
+      "attack": 0.06,
+      "hold": 0.12,
+      "decay": 0.4,
+      "tremolo": 0.95,
+      "tremolo_rate": 19,
+      "filter": "band",
+      "cutoff": 750,
+      "q": 0.8
+    }
+  }
+}

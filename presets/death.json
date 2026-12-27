@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "action": "death",
+  "material": "flesh",
+  "weight": 0.6,
+  "force": 0.6,
+  "seed": 1,
+  "vary": 0.4,
+  "impact": 0.05,
+  "room": 0.25,
+  "peak_db": -1,
+  "layers": {
+    "burst": {
+      "source": "noise",
+      "at": 0,
+      "gain": 1.3,
+      "decay": 0.4,
+      "filter": "low",
+      "cutoff": 4200,
+      "cutoff_end": 250,
+      "drive": 0.2
+    },
+    "boom": {
+      "source": "tone",
+      "at": 0,
+      "gain": 0.6,
+      "decay": 0.5,
+      "freq": 150,
+      "freq_end": 45,
+      "drive": 0.35
+    },
+    "growl": {
+      "source": "tone",
+      "at": -0.05,
+      "gain": 0.6,
+      "decay": 0.6,
+      "attack": 0.04,
+      "hold": 0.16,
+      "wave": "saw",
+      "freq": 185,
+      "freq_end": 62,
+      "jitter": 3,
+      "tremolo": 0.6,
+      "tremolo_rate": 31,
+      "filter": "band",
+      "cutoff": 1000,
+      "cutoff_end": 450,
+      "q": 1.6,
+      "drive": 0.4
+    },
+    "rasp": {
+      "source": "noise",
+      "at": -0.03,
+      "gain": 0.45,
+      "decay": 0.5,
+      "attack": 0.04,
+      "hold": 0.12,
+      "filter": "band",
+      "cutoff": 2300,
+      "cutoff_end": 900,
+      "q": 2.2,
+      "tremolo": 0.7,
+      "tremolo_rate": 31
+    },
+    "gore": {
+      "source": "bubbles",
+      "at": 0.02,
+      "gain": 0.5,
+      "decay": 0.4,
+      "freq": 420,
+      "density": 80,
+      "spread": 1.2
+    },
+    "ash": {
+      "source": "grains",
+      "at": 0.12,
+      "gain": 0.4,
+      "decay": 1.1,
+      "attack": 0.25,
+      "cutoff": 5200,
+      "density": 320,
+      "spread": 1.3
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "action": "hit",
+  "material": "flesh",
+  "weight": 0.5,
+  "force": 0.6,
+  "seed": 1,
+  "vary": 0.4,
+  "impact": 0.08,
+  "room": 0.1,
+  "peak_db": -1,
+  "layers": {
+    "swish": {
+      "source": "noise",
+      "at": -0.08,
+      "gain": 0.4,
+      "decay": 0.06,
+      "attack": 0.07,
+      "filter": "band",
+      "cutoff": 2600,
+      "cutoff_end": 600,
+      "sweep": "env",
+      "q": 1.2
+    },
+    "slice": {
+      "source": "noise",
+      "at": 0,
+      "gain": 1.2,
+      "decay": 0.12,
+      "filter": "band",
+      "cutoff": 5200,
+      "cutoff_end": 1800,
+      "q": 0.8,
+      "drive": 0.3
+    },
+    "rip": {
+      "source": "grains",
+      "at": 0.004,
+      "gain": 1,
+      "decay": 0.16,
+      "cutoff": 2000,
+      "density": 180,
+      "spread": 1
+    },
+    "thump": {
+      "source": "tone",
+      "at": 0,
+      "gain": 0.5,
+      "decay": 0.18,
+      "freq": 190,
+      "freq_end": 60,
+      "drive": 0.3
+    },
+    "body": {
+      "source": "modal",
+      "at": 0,
+      "gain": 0.45,
+      "decay": 0.6,
+      "freq": 700
+    }
+  }
+}

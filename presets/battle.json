@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "kind": "music",
+  "action": "battle",
+  "tempo": 150,
+  "beats": 4,
+  "key": "D harmonic-minor",
+  "loop": true,
+  "seed": 1,
+  "humanize": 0.6,
+  "room": 0.5,
+  "glue": 1.6,
+  "peak_db": -1,
+  "soundfont": "GeneralUser-GS.sf2",
+  "soundfont_sha256": "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe",
+  "order": [
+    "descent",
+    "siege",
+    "hunt",
+    "crypt",
+    "swarm",
+    "onslaught",
+    "retreat"
+  ],
+  "sections": {
+    "descent": {
+      "bars": 8,
+      "chords": "Dm Dm Bb Bb Gm Gm Edim A7",
+      "from": 0.74,
+      "to": 0.86
+    },
+    "siege": {
+      "bars": 8,
+      "chords": "Dm Dm Eb Dm Bb Gm A7 A7",
+      "from": 0.86,
+      "to": 0.96
+    },
+    "hunt": {
+      "bars": 8,
+      "chords": "Dm Bb F C Gm Dm Edim A7",
+      "from": 0.94,
+      "to": 1
+    },
+    "crypt": {
+      "bars": 8,
+      "chords": "Dm Dm Bb Bb Eb Eb A7 A7",
+      "from": 0.7,
+      "to": 0.76
+    },
+    "swarm": {
+      "bars": 8,
+      "chords": "Dm Edim F Gm Bb C#dim A7 A7",
+      "from": 0.76,
+      "to": 1.06
+    },
+    "onslaught": {
+      "bars": 16,
+      "chords": "Dm Bb Gm A7 Dm F Edim A7",
+      "from": 1,
+      "to": 1.06
+    },
+    "retreat": {
+      "bars": 8,
+      "chords": "Dm C Bb A7 Gm Dm Edim A7",
+      "from": 0.96,
+      "to": 0.74
+    }
+  },
+  "tracks": {
+    "ostinato": {
+      "instrument": "Fast Strings",
+      "low": "D3",
+      "gate": 0.55,
+      "pan": -0.3,
+      "send": 0.3,
+      "lowcut": 140,
+      "volume": 0.95,
+      "stem": "combat",
+      "parts": {
+        "descent": "1! 1 8 1 3 1 5 1 1! 1 8 1 5 3 2 3|1! 1 8 1 3 1 5 1 1! 1 8 1 5 3 2 3|1! 1 5 1 8 1 5 1 1! 3 5 3 8 5 3 1|1! 1 8 1 3 1 5 1 1! 1 8 1 5 3 2 3",
+        "siege": "1! 1 5 1 8 1 5 1 1! 3 5 3 8 5 3 1|1! 1 8 1 3 1 5 1 1! 1 8 1 5 3 2 3|8! 5 3 5 8 5 3 5 9! 5 3 5 8 7 5 3|1! 1 5 1 8 1 5 1 1! 3 5 3 8 5 3 1",
+        "hunt": "1! 1 5 1 8 1 5 1 1! 3 5 3 8 5 3 1|8! 5 3 5 8 5 3 5 9! 5 3 5 8 7 5 3",
+        "crypt": "1? . 1? . 1? . 1? . 1? . 1? . 2? . 1? .",
+        "swarm": "1! 1 8 1 3 1 5 1 1! 1 8 1 5 3 2 3|1! 1 5 1 8 1 5 1 1! 3 5 3 8 5 3 1|8! 5 3 5 8 5 3 5 9! 5 3 5 8 7 5 3|8! 7 8 5 6 5 3 5 1! 2 3 5 6 7 8 9",
+        "onslaught": "8! 5 3 5 8 5 3 5 9! 5 3 5 8 7 5 3|1! 1 5 1 8 1 5 1 1! 3 5 3 8 5 3 1|8! 5 3 5 8 5 3 5 9! 5 3 5 8 7 5 3|8! 7 8 5 6 5 3 5 1! 2 3 5 6 7 8 9",
+        "retreat": "8! 5 3 5 8 5 3 5 9! 5 3 5 8 7 5 3|1! 1 5 1 8 1 5 1 1! 3 5 3 8 5 3 1|1! 1 8 1 3 1 5 1 1! 1 8 1 5 3 2 3|1! 1 5 1 8 1 5 1 1! 3 5 3 8 5 3 1|1! 1 8 1 3 1 5 1 1! 1 8 1 5 3 2 3|1! 1 5 1 8 1 5 1 1! 3 5 3 8 5 3 1|1! 1 5 1 8 1 5 1 1! 3 5 3 8 5 3 1|1! 1 8 1 3 1 5 1 1! 1 8 1 5 3 2 3"
+      }
+    },
+    "gallop": {
+      "instrument": "Cello",
+      "low": "D2",
+      "gate": 0.6,
+      "pan": 0.2,
+      "send": 0.2,
+      "lowcut": 60,
+      "volume": 0.8,
+      "stem": "combat",
+      "parts": {
+        "descent": "1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5|1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5|1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5|1! . 1 1 1 . 1 1 1! . 1 1 5 5 6 7",
+        "siege": "1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5|1! . 1 1 1 . 1 1 1! . 1 1 5 5 6 7",
+        "hunt": "1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5|1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5|1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5|1! . 1 1 1 . 1 1 1! . 1 1 5 5 6 7",
+        "swarm": "1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5",
+        "onslaught": "1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5|1! . 1 1 1 . 1 1 1! . 1 1 5 5 6 7",
+        "retreat": "1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5"
+      }
+    },
+    "bass": {
+      "instrument": "Double Bass",
+      "low": "A1",
+      "send": 0.1,
+      "highcut": 2500,
+      "volume": 0.75,
+      "stem": "base",
+      "parts": {
+        "descent": "1! - - - 1 - 5 -",
+        "siege": "1! - - - 1 - 5 -",
+        "hunt": "1! - - - 1 - 5 -",
+        "onslaught": "1! - - - 1 - 5 -",
+        "retreat": "1! - - - 1 - 5 -",
+        "crypt": "1 - - - - - - -",
+        "swarm": "1 1 1 1 1 1 1 1"
+      }
+    },
+    "sawbass": {
+      "instrument": "Mean Saw Bass",
+      "low": "A1",
+      "gate": 0.6,
+      "highcut": 650,
+      "volume": 0.5,
+      "stem": "combat",
+      "parts": {
+        "siege": "1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5",
+        "hunt": "1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5",
+        "swarm": "1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5",
+        "onslaught": "1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5",
+        "retreat": "1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5|1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5|1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5|1! . 1 1 1 . 1 1 1! . 1 1 1 . 5 5|.|.|.|."
+      }
+    },
+    "choir": {
+      "instrument": "Concert Choir",
+      "low": "A3",
+      "send": 0.8,
+      "lowcut": 180,
+      "volume": 0.6,
+      "stem": "base",
+      "parts": {
+        "descent": "c - - - - - - -",
+        "siege": "c - - - - - c -",
+        "hunt": "c - - -",
+        "crypt": "c - - - - - - -",
+        "swarm": "c - c -",
+        "retreat": "c - - - - - - -",
+        "onslaught": "D5 - - A4 F4 - A4 D5 | F5 - - D5 Bb4 - D5 F5 | G5 - F5 - D5 - Bb4 - | A4 - C#5 - E5 - G5 - | F5 - - D5 A4 - D5 F5 | A5 - G5 - F5 - C5 - | Bb5 - A5 - G5 - E5 - | C#5 - - - A4 - C#5 E5"
+      }
+    },
+    "horns": {
+      "instrument": "French Horns",
+      "low": "A3",
+      "pan": -0.15,
+      "send": 0.5,
+      "volume": 1,
+      "stem": "combat",
+      "parts": {
+        "hunt": "D4 - - F4 A4 - G4 F4 | D4 - - F4 Bb4 - - A4 | C5 - - A4 F4 - G4 A4 | G4 - - E4 C4 - D4 E4 | G4 - Bb4 - D5 - C5 Bb4 | A4 - - F4 D4 - - - | E4 - G4 - Bb4 - A4 G4 | A4 - - - C#5 - E5 -",
+        "onslaught": "D4! - - A3 F3 - A3 D4 | F4 - - D4 Bb3 - D4 F4 | G4 - F4 - D4 - Bb3 - | A3 - C#4 - E4 - G4 - | F4! - - D4 A3 - D4 F4 | A4 - G4 - F4 - C4 - | Bb4 - A4 - G4 - E4 - | C#4 - - - A3 - C#4 E4",
+        "retreat": "A4 - - - F4 - D4 - | G4 - - - E4 - C4 - | F4 - - - D4 - - - | E4 - - - C#4 - - - | . | . | . | ."
+      }
+    },
+    "violins": {
+      "instrument": "Fast Strings",
+      "low": "A4",
+      "gate": 0.92,
+      "pan": -0.4,
+      "send": 0.5,
+      "lowcut": 250,
+      "volume": 0.8,
+      "stem": "combat",
+      "parts": {
+        "siege": ". . . . . . . . | . . . . A5 - Bb5 A5 | G5 - - - Eb5 - - - | D5 - - - - - - - | . . . . D5 - F5 Bb5 | Bb5 - A5 - G5 - - - | A5 - - - G5 - E5 - | C#5 - - - - - . .",
+        "hunt": "F5 - - - - - - - | F5 - - - D5 - - - | A5 - - - - - - - | G5 - - - E5 - - - | Bb5 - - - G5 - - - | A5 - - - F5 - - - | G5 - - - Bb5 - - - | A5 - - - G5 - E5 -",
+        "onslaught": "D5 F5 A5 F5 D5 F5 A5 F5 D6 A5 F5 A5 D5 F5 A5 D6 | D5 F5 Bb5 F5 D5 F5 Bb5 F5 D6 Bb5 F5 Bb5 D5 F5 Bb5 D6 | D5 G5 Bb5 G5 D5 G5 Bb5 G5 D6 Bb5 G5 Bb5 D6 C6 Bb5 G5 | C#5 E5 G5 E5 A5 G5 E5 G5 C#6 A5 G5 A5 E6 C#6 A5 G5 | F5 A5 D6 A5 F5 A5 D6 A5 F6 D6 A5 D6 F5 A5 D6 F6 | F5 A5 C6 A5 F5 A5 C6 A5 F6 C6 A5 C6 A5 G5 F5 E5 | E5 G5 Bb5 G5 E5 G5 Bb5 G5 E6 Bb5 G5 Bb5 E6 D6 C#6 Bb5 | A5 G5 E5 G5 A5 G5 E5 C#5 E5 G5 A5 C#6 E6 C#6 A5 G5"
+      }
+    },
+    "tremolo": {
+      "instrument": "Tremolo Strings",
+      "low": "A4",
+      "pan": 0.4,
+      "send": 0.6,
+      "lowcut": 250,
+      "volume": 0.42,
+      "stem": "base",
+      "parts": {
+        "descent": "c? - - -",
+        "siege": "c - - -",
+        "crypt": "D5? - - - | D5? - Eb5? - | D5? - - - | F5? - - - | Eb5? - - - | G5? - - - | E5? - - - | C#5? - - -",
+        "swarm": "D5 - Eb5 - | E5 - F5 - | F5 - F#5 - | G5 - G#5 - | A5 - Bb5 - | B5 - C6 - | C#6 - D6 - | D#6 - E6 -",
+        "onslaught": "c - - -",
+        "retreat": "c - - - | c - - - | c - - - | c - - - | c? - - -| c? - - - | c? - - -| c? - - -"
+      }
+    },
+    "harpsichord": {
+      "instrument": "Coupled Harpsichord",
+      "low": "A3",
+      "gate": 0.8,
+      "pan": 0.3,
+      "send": 0.6,
+      "lowcut": 200,
+      "volume": 0.5,
+      "stem": "base",
+      "parts": {
+        "descent": "1^ 5 3^ 5 1^ 5 3 5 1^ 5 3^ 5 5^ 3^ 1^ 5 | 5^ 3^ 1^ 5 3^ 1^ 5 3 1^ 5 3 1 3 5 1^ 3^ | 1^ 5 3^ 5 1^ 5 3 5 1^ 5 3^ 5 5^ 3^ 1^ 5 | 5^ 3^ 1^ 5 3^ 1^ 5 3 1^ 5 3 1 3 5 1^ 3^ | 1^ 5 3^ 5 1^ 5 3 5 1^ 5 3^ 5 5^ 3^ 1^ 5 | 5^ 3^ 1^ 5 3^ 1^ 5 3 1^ 5 3 1 3 5 1^ 3^ | 1^ 5 3 5 1^ 5 3 5 | 1^? . 5? . 3? . 1? .",
+        "crypt": "1^ 5 3^ 5 1^ 5 3 5 1^ 5 3^ 5 5^ 3^ 1^ 5|5^ 3^ 1^ 5 3^ 1^ 5 3 1^ 5 3 1 3 5 1^ 3^",
+        "swarm": "1^ 5 3^ 5 1^ 5 3 5 1^ 5 3^ 5 5^ 3^ 1^ 5|1^ 5 3^ 5 1^ 5 3 5 1^ 5 3^ 5 5^ 3^ 1^ 5|5^ 3^ 1^ 5 3^ 1^ 5 3 1^ 5 3 1 3 5 1^ 3^|5^ 3^ 1^ 5 3^ 1^ 5 3 1^ 5 3 1 3 5 1^ 3^|.|.|.|.",
+        "retreat": ". | . | . | . | 1^ 5 3^ 5 1^ 5 3 5 1^ 5 3^ 5 5^ 3^ 1^ 5 | 5^ 3^ 1^ 5 3^ 1^ 5 3 1^ 5 3 1 3 5 1^ 3^ | 1^ 5 3^ 5 1^ 5 3 5 1^ 5 3^ 5 5^ 3^ 1^ 5 | 5^ 3^ 1^ 5 3^ 1^ 5 3 1^ 5 3 1 3 5 1^ 3^"
+      }
+    },
+    "organ": {
+      "instrument": "Pipe Organ",
+      "low": "D3",
+      "send": 0.7,
+      "lowcut": 90,
+      "volume": 0.6,
+      "stem": "base",
+      "parts": {
+        "crypt": "1,8 - - - - - 9 8 | 7 - - - 5 - - - | 1,8 - - - - - 9 10 | 8 - - - - - - - | 1,8 - - - - - 9 8 | 10 - - - 8 - - - | 1,8 - - - 7 - - - | 5 - - - - - - -",
+        "onslaught": "1,c! - - - 1,c - - -",
+        "swarm": ". | . | . | . | 1,c - - - | 1,c - - - | 1,c - - - | 1,c - - -"
+      }
+    },
+    "brass": {
+      "instrument": "Brass Section",
+      "low": "F3",
+      "gate": 0.6,
+      "pan": 0.25,
+      "send": 0.4,
+      "lowcut": 150,
+      "volume": 0.7,
+      "stem": "combat",
+      "parts": {
+        "siege": "c! . . c . . c! . | . . c! . . . c c",
+        "swarm": ". | . | . | . | c . . . c . . . | c . . . c . . . | c . c . c . c . | c c c c c c c! c!",
+        "onslaught": "c! . . c . . c! . | . . c! . . . c c | c! . . c . . c! . | c . c . c! c c! c"
+      }
+    },
+    "trombones": {
+      "instrument": "Trombone",
+      "low": "D2",
+      "pan": 0.1,
+      "send": 0.4,
+      "volume": 0.7,
+      "stem": "combat",
+      "parts": {
+        "siege": "1! - - - - - - -",
+        "onslaught": "1! - - - 1 - 5_ -",
+        "hunt": "1 - - - - - - -"
+      }
+    },
+    "bell": {
+      "instrument": "Church Bells",
+      "low": "D4",
+      "pan": -0.2,
+      "send": 0.9,
+      "lowcut": 150,
+      "volume": 0.4,
+      "stem": "base",
+      "parts": {
+        "descent": ". | . | . | . | 1 - - - | . | . | .",
+        "crypt": "1 - - - | . | 1 - - - | . | 1 - - - | . | 1 - - - | .",
+        "onslaught": "1 - - - | . | . | . | 1 - - - | . | . | . "
+      }
+    },
+    "taiko": {
+      "instrument": "Taiko Drum",
+      "gate": 1,
+      "send": 0.35,
+      "volume": 0.95,
+      "stem": "drums",
+      "parts": {
+        "descent": "C3! . . C3 . . C3 . C3! . . . C3 . C3 .|C3! . . C3 . . C3 . C3! . . . C3 . C3 .|C3! . . C3 . . C3 . C3! . . . C3 . C3 .|C3! . C3 C3 . C3 C3 . C3! . C3 C3 C3 . G3 G3",
+        "siege": "C3! . C3 C3 . C3 C3 . C3! . C3 C3 C3 . G3 G3|C3! . C3 C3 . C3 C3 . C3! . C3 C3 C3 . G3 G3|C3! . C3 C3 . C3 C3 . C3! . C3 C3 C3 . G3 G3|C3! C3? C3 C3! C3? C3 C3! C3? C3! C3? C3 G3 C3! C3 G3 G3",
+        "hunt": "C3! . C3 C3 . C3 C3 . C3! . C3 C3 C3 . G3 G3|C3! C3? C3 C3! C3? C3 C3! C3? C3! C3? C3 G3 C3! C3 G3 G3",
+        "crypt": ". | . | . | C3? . . . C3? . C3? . | . | . | . | C3? . C3 . C3 C3 C3 C3",
+        "swarm": "C3! . . C3 . . C3 . C3! . . . C3 . C3 .|C3! . . C3 . . C3 . C3! . . . C3 . C3 .|C3! . C3 C3 . C3 C3 . C3! . C3 C3 C3 . G3 G3|C3! . C3 C3 . C3 C3 . C3! . C3 C3 C3 . G3 G3|C3! C3? C3 C3! C3? C3 C3! C3? C3! C3? C3 G3 C3! C3 G3 G3|C3! C3? C3 C3! C3? C3 C3! C3? C3! C3? C3 G3 C3! C3 G3 G3|C3! C3? C3 C3! C3? C3 C3! C3? C3! C3? C3 G3 C3! C3 G3 G3|C3 C3 C3 C3 C3 C3 C3 C3 C3! C3 C3 C3 C3! C3 G3! G3",
+        "onslaught": "C3! C3? C3 C3! C3? C3 C3! C3? C3! C3? C3 G3 C3! C3 G3 G3|C3! . C3 C3 . C3 C3 . C3! . C3 C3 C3 . G3 G3|C3! C3? C3 C3! C3? C3 C3! C3? C3! C3? C3 G3 C3! C3 G3 G3|C3! C3? C3 C3! C3? C3 C3! C3? C3! C3? C3 G3 C3! C3 G3 G3",
+        "retreat": "C3! C3? C3 C3! C3? C3 C3! C3? C3! C3? C3 G3 C3! C3 G3 G3|C3! . C3 C3 . C3 C3 . C3! . C3 C3 C3 . G3 G3|C3! . C3 C3 . C3 C3 . C3! . C3 C3 C3 . G3 G3|C3! . C3 C3 . C3 C3 . C3! . C3 C3 C3 . G3 G3|C3! . . C3 . . C3 . C3! . . . C3 . C3 .|C3! . . C3 . . C3 . C3! . . . C3 . C3 .|C3! . . C3 . . C3 . C3! . . . C3 . C3 .|C3! . . C3 . . C3 . C3! . . . C3 . C3 ."
+      }
+    },
+    "concertdrum": {
+      "instrument": "Concert Bass Drum",
+      "gate": 1,
+      "send": 0.5,
+      "volume": 0.6,
+      "stem": "drums",
+      "parts": {
+        "descent": "C3! . . . | . | C3 . . . | .",
+        "siege": "C3! . . . C3 . . .",
+        "hunt": "C3! . . . C3 . C3 .",
+        "swarm": "C3 . . . | C3 . . . | C3 . C3 . | C3 . C3 . | C3 C3 C3 C3",
+        "onslaught": "C3! . . C3 C3 . C3 .",
+        "retreat": "C3! . . . C3 . . . | C3 . . . | C3 . . . | C3 . . . | . | C3 . . . | . | C3 . . ."
+      }
+    },
+    "heartbeat": {
+      "drum": 36,
+      "send": 0.3,
+      "highcut": 300,
+      "volume": 0.7,
+      "stem": "drums",
+      "parts": {
+        "crypt": "x x? . . . . . . x x? . . . . . ."
+      }
+    },
+    "snare": {
+      "drum": 38,
+      "send": 0.5,
+      "lowcut": 130,
+      "volume": 0.65,
+      "stem": "drums",
+      "parts": {
+        "siege": ". | . | . | . | x! . . x? x? . x . x! . x? x? x . x x|x! . . x? x? . x . x! . x? x? x . x x|x! . . x? x? . x . x! . x? x? x . x x|x! . . x? x? . x . x! . x? x? x . x x",
+        "hunt": "x! . . x? x? . x . x! . x? x? x . x x",
+        "onslaught": "x! . . x? x? . x . x! . x? x? x . x x|x! . . x? x? . x . x! . x? x? x . x x|x! . . x? x? . x . x! . x? x? x . x x|x! x x x x! x x x x! x x x x! x! x! x!",
+        "swarm": ". | . | . | . | x? x? x? x? x? x? x? x? | x? x? x? x? x? x? x? x? x? x? x? x? x? x? x? x? | x x? x x? x x? x x? x x? x x? x x? x x? | x x x x x x x x x! x x! x x! x! x! x!",
+        "retreat": "x! . . x? x? . x . x! . x? x? x . x x|x! . . x? x? . x . x! . x? x? x . x x|. | . | . | . | . | ."
+      }
+    },
+    "timpani": {
+      "instrument": "Timpani",
+      "low": "D2",
+      "gate": 1,
+      "send": 0.5,
+      "volume": 0.7,
+      "stem": "drums",
+      "parts": {
+        "siege": "1! . . . . . 1 1 1 . . . 5_ . 5_ .",
+        "hunt": "1! . . . 5_ . . .",
+        "swarm": ". | . | . | . | 1 1 1 1 1 1 1 1 | 1 1 1 1 1 1 1 1 | 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 | 1 1 1 1 1 1 1 1 1! 1 1 1 1! 1! 1! 1!",
+        "onslaught": "1! . . 1 . . 1 1 1! . . . 5_ . 5_ 5_"
+      }
+    },
+    "crash": {
+      "drum": 49,
+      "gate": 1,
+      "send": 0.5,
+      "pan": 0.3,
+      "lowcut": 300,
+      "volume": 0.35,
+      "stem": "drums",
+      "parts": {
+        "siege": "x! | . | . | . | x | . | . | .",
+        "hunt": "x! | . | . | . | x | . | . | .",
+        "onslaught": "x! | . | . | . | x! | . | . | .",
+        "retreat": "x | . | . | . | . | . | . | ."
+      }
+    }
+  }
+}
