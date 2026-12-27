@@ -27,7 +27,7 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           $name = "sfx-studio-$($env:GITHUB_REF_NAME -replace '/', '-')-windows-amd64.zip"
           Compress-Archive sfx.exe, README.md, LICENSE $name
-          "$((Get-FileHash $name).Hash.ToLower())  $name" | Set-Content SHA256SUMS.txt
+          "$((Get-FileHash $name).Hash.ToLower())  $name`n" | Set-Content -NoNewline SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
         with:
           name: sfx-studio-windows-amd64
