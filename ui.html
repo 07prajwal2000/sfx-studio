@@ -9,7 +9,7 @@
 :root { color-scheme: dark; --bg:#13151a; --panel:#1b1e26; --line:#333947; --text:#e7e9ef; --dim:#a6aebf; --blue:#7cc4ff; --gold:#ffc470; --red:#ff9a9a; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, sans-serif; display:grid; grid-template-columns:220px minmax(0,1fr); height:100vh; }
+body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, sans-serif; display:grid; grid-template:minmax(0,1fr) auto / 220px minmax(0,1fr); height:100vh; }
 nav { border-right:1px solid var(--line); padding:14px 10px; overflow:auto; }
 main { padding:14px 18px 60px; overflow:auto; min-width:0; }
 h1 { font-size:18px; margin:0; overflow-wrap:anywhere; } h2 { font-size:12px; margin:14px 6px 4px; color:var(--dim); font-weight:600; }
@@ -47,6 +47,17 @@ textarea { width:100%; font:13px/1.5 ui-monospace, Consolas, monospace; resize:v
 dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:18px; width:min(460px,92vw); } dialog::backdrop { background:#000a; }
 dialog label { display:grid; grid-template-columns:110px 1fr; align-items:center; margin:8px 0; } dialog input[type=checkbox] { justify-self:start; } dialog .row { justify-content:flex-end; margin-top:14px; } dialog p { overflow-wrap:anywhere; }
 .w90 { width:90px; } .w160 { width:160px; } .w60 { width:60px !important; }
+#player { grid-column:1/-1; display:grid; grid-template-columns:minmax(150px,230px) auto minmax(0,1fr) auto; gap:18px; align-items:center; padding:10px 18px; background:#1b1e26; border-top:1px solid var(--line); }
+#pname { font-weight:600; } #pname, #psub { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#player .round { width:36px; height:36px; padding:0; border-radius:50%; border-color:transparent; background:none; display:grid; place-items:center; } #player .round:hover { background:#303747; }
+#player .round svg { fill:currentColor; } #player .round[aria-pressed=true] { color:var(--gold); background:#3a3222; }
+#player #play { width:48px; height:48px; background:var(--blue); color:#10202e; } #player #play:hover { background:#a5d6ff; }
+#play.busy { animation:pulse 1s ease-in-out infinite alternate; } @keyframes pulse { to { opacity:.45; } } @media (prefers-reduced-motion:reduce) { #play.busy { animation:none; opacity:.6; } }
+.seekrow { display:flex; gap:10px; align-items:center; font-variant-numeric:tabular-nums; } .seekrow > span { min-width:44px; }
+#seekbox { position:relative; flex:1; height:44px; border-radius:6px; } #seekbox:focus-within:has(:focus-visible) { outline:2px solid var(--gold); } #seekbox svg { width:100%; height:100%; display:block; }
+#seek { position:absolute; inset:0; height:100%; opacity:0; cursor:pointer; } #seek:disabled { cursor:default; }
+#volume { width:84px; } #scope { display:flex; } #scope button { border-radius:0; padding:3px 9px; } #scope button:first-child { border-radius:6px 0 0 6px; } #scope button:last-child { border-radius:0 6px 6px 0; border-left:0; }
+@media (max-width:1100px) { #player { grid-template-columns:auto minmax(0,1fr); } }
 </style>
 </head>
 <body>
@@ -58,12 +69,23 @@ dialog label { display:grid; grid-template-columns:110px 1fr; align-items:center
       <h1 id="title"></h1><span id="dirty" hidden>unsaved changes</span><span class="grow"></span>
       <button id="undo" title="Ctrl+Z">Undo</button><button id="save" title="Ctrl+S">Save</button><button id="saveas">Save as</button><button id="export">Export</button>
     </div>
-    <div class="row" id="transport"></div>
   </div>
   <div id="note" role="status"></div>
   <section id="error" role="alert" hidden></section>
   <div id="body"></div>
 </main>
+<footer id="player" aria-label="Player" hidden>
+  <div><div id="pname"></div><div id="psub" class="dim"></div></div>
+  <div class="row">
+    <button class="round" id="prev" aria-label="Previous" title="Previous (starts over first if well into the piece)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 2h3v14H2zM16 2v14L6 9z"/></svg></button>
+    <button class="round" id="play"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path id="playicon"/></svg></button>
+    <button class="round" id="next" aria-label="Next" title="Next"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M13 2h3v14h-3zM2 2v14l10-7z"/></svg></button>
+    <button class="round" id="repeat" aria-label="Repeat" title="Repeat while listening; not saved"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 9V7a3 3 0 0 1 3-3h6V1l5 4-5 4V6H7a1 1 0 0 0-1 1v2zM16 11v2a3 3 0 0 1-3 3H7v3l-5-4 5-4v3h6a1 1 0 0 0 1-1v-2z"/></svg></button>
+  </div>
+  <div class="seekrow"><span id="elapsed"></span><div id="seekbox"><svg viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="played"><rect id="playedto" height="44" width="0"/></clipPath></defs><path id="wave0" fill="#4a5266"/><path id="wave1" fill="#7cc4ff" clip-path="url(#played)"/><path id="marks" stroke="#a6aebf" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/></svg><input type="range" id="seek" min="0" aria-label="Position"></div><span id="total"></span></div>
+  <div class="row"><button id="update" class="main" title="Render again with your changes">Update</button><div id="scope" role="group" aria-label="What to play"><button id="whole">Whole piece</button><button id="single">This section</button></div><span id="takes"></span>
+    <button class="round" id="quiet" aria-label="Mute"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 7v6h4l5 5V2L5 7z"/><path id="waves" d="M12 6q3 4 0 8l1.5 1.2q4-5.2 0-10.4zM15 3.500q5 6.500 0 13l1.500 1q6-7.500 0-15z"/></svg></button><input type="range" id="volume" min="0" max="1" step="0.02" aria-label="Volume"></div>
+</footer>
 <dialog id="dialog" aria-labelledby="dtitle"></dialog>
 <script nonce="{{NONCE}}">
 'use strict';
@@ -139,16 +161,20 @@ async function open(p) {
     const a = await ask('Unsaved changes', path + ' has changes that are not saved.', ['Discard them', 'Save first']);
     if (!a || a === 'Save first' && !await save()) return;
   }
-  stop();
   show(await call('load', { path: p }));
 }
 
-function show(r, keepView) {
-  const d = parse(r.doc);
+function show(r, keepView, keepSound) { // keepSound: only the name changed, go on playing
+  const d = parse(r.doc), was = keepSound && { buffer, bars, heard, current: !stale() };
+  if (!was) { stop(); working = null; }
   opened++;
   if (!keepView) { mute = new Set(); solo = new Set(); take = 1; layer = track = ''; part = 0; cur = { step: 0, row: 0 }; }
   path = r.path; kind = r.kind; hash = r.hash; doc = d; saved = str(d); undo = []; editKey = '';
-  buffer = null; bars = []; fresh = false; grid = null;
+  buffer = null; bars = []; fresh = false; grid = null; rendered = heard = '';
+  if (!keepView) { repeat = kind === 'music' && !!d.loop; one = false; }
+  if (was?.current && buffer !== was.buffer) { ({ buffer, bars, heard } = was); if (kind === 'music') rendered = listenKey(); }
+  else if (was) stop();
+  drawWave(); $('takes').replaceChildren(takeBox());
   history.replaceState(null, '', '#' + encodeURIComponent(path));
   fail(''); note('');
   $('empty').hidden = true; $('editor').hidden = false;
@@ -176,7 +202,7 @@ async function save(to, overwrite) {
     fail(e.message); return false;
   }
   saving = false;
-  if (r.path !== path) { show(r, true); await relist(); } // links to style and samples may have been rewritten
+  if (r.path !== path) { show(r, true, true); await relist(); } // links to style and samples may have been rewritten
   else { hash = r.hash; saved = sent; if (!dirty()) { doc = parse(r.doc); saved = str(doc); draw(); } fail(''); status(); }
   note('Saved ' + r.path);
   return true;
@@ -218,7 +244,7 @@ async function checkDisk() { // an agent may have edited the file while this pag
   let r; try { r = await call('load', { path: p }); } catch { return; } // half-written or gone: saving will tell
   if (p !== path || before !== hash || r.hash === hash) return;
   if (dirty()) note(path + ' changed on disk. Saving will ask whether to reload or overwrite.');
-  else { stop(); show(r, true); note('Reloaded: the file changed on disk.'); }
+  else { show(r, true); note('Reloaded: the file changed on disk.'); }
 }
 
 // ---------- editing ----------
@@ -238,12 +264,12 @@ function undoLast() {
 function status() {
   $('dirty').hidden = !dirty(); $('undo').disabled = !undo.length;
   $('title').textContent = path; document.title = (dirty() ? '* ' : '') + path + ' - sfx';
-  if (kind === 'music') transportState();
+  player();
 }
 
 // One request at a time: edits made meanwhile lead to one more afterwards.
 let timer = 0, busy = null, again = false;
-function refresh() { fresh = false; clearTimeout(timer); again = true; timer = setTimeout(settle, 120); if (kind === 'music') transportState(); }
+function refresh() { fresh = false; clearTimeout(timer); again = true; timer = setTimeout(settle, 120); player(); }
 function settle() {
   clearTimeout(timer);
   busy ||= (async () => { while (again) { again = false; await (kind === 'music' ? checkMusic() : renderSound()); } })().finally(() => { busy = null; });
@@ -262,33 +288,110 @@ async function renderSound() {
   try {
     const [a, b] = await sound({ path, doc, take, skip: skipped(Object.keys(doc.layers)) });
     if (id !== opened) return;
-    buffer = a; bars = b; fresh = true; fail(''); timeline();
+    buffer = a; bars = b; fresh = true; fail(''); timeline(); drawWave();
+    if (source?.loop) start(now()); else player();
   } catch (e) { if (id === opened) fail(e.message); }
 }
 
-let audio, source, startedAt = 0;
-function start(buf, loop) {
-  stop();
-  audio ||= new AudioContext({ sampleRate: RATE });
+// ---------- player ----------
+let audio, gain, source = null, startedAt = 0, pos = 0; // pos: where playing resumes, in seconds
+let repeat = false, volume = 0.8, quiet = false, scrub = null;
+let one = false, working = null, rendered = '', heard = ''; // music: rendered is exactly what the last render was made from
+function wake() { // on the click itself, as browsers require
+  if (!audio) { audio = new AudioContext({ sampleRate: RATE }); gain = new GainNode(audio); gain.connect(audio.destination); loudness(); }
   audio.resume();
-  const me = source = new AudioBufferSourceNode(audio, { buffer: buf, loop });
-  me.connect(audio.destination);
-  me.onended = () => { if (source === me) { source = null; if (kind === 'music') transportState(); } };
-  me.start(); startedAt = audio.currentTime;
-  if (kind === 'music') transportState();
-  requestAnimationFrame(playhead);
 }
-function stop() { const x = source; source = null; x?.stop(); }
-function playhead() {
-  const l = $('playhead');
-  if (!source || !l) { l?.setAttribute('opacity', 0); return; }
-  const t = (audio.currentTime - startedAt) % source.buffer.duration, x = l.dataset.scale * t;
-  l.setAttribute('x1', x); l.setAttribute('x2', x); l.setAttribute('opacity', 1);
-  requestAnimationFrame(playhead);
+function loudness() { if (gain) gain.gain.setTargetAtTime(quiet ? 0 : volume * volume, audio.currentTime, 0.01); $('volume').value = volume; $('quiet').setAttribute('aria-pressed', String(quiet)); $('waves').setAttribute('opacity', quiet ? 0 : 1); }
+const now = () => source ? Math.max(0, audio.currentTime - startedAt) % source.buffer.duration : pos;
+function halt() { const x = source; source = null; x?.stop(); }
+function stop() { halt(); pos = 0; if (working) working.play = false; player(); }
+function start(at) {
+  halt(); wake();
+  if (!(at < buffer.duration)) at = 0;
+  const me = source = new AudioBufferSourceNode(audio, { buffer, loop: repeat });
+  me.connect(gain);
+  me.onended = () => { if (source === me) { source = null; pos = 0; player(); } };
+  me.start(0, at); startedAt = audio.currentTime - at;
+  player(); requestAnimationFrame(tick);
 }
-async function playSound() {
-  if (!fresh) { audio ||= new AudioContext({ sampleRate: RATE }); await settle(); if (again) await settle(); }
-  if (fresh && kind === 'sfx') start(buffer, false);
+function tick() { if (source) { paint(); requestAnimationFrame(tick); } }
+
+const listenDoc = () => one ? { ...doc, order: [doc.order[part]] } : doc;
+const listenKey = () => str([take, skipped(Object.keys(doc.tracks)), listenDoc()]);
+const scope = () => one ? 'section ' + part : 'whole';
+const stale = () => kind === 'music' ? !buffer || rendered !== listenKey() : !fresh;
+async function play() { // always plays the recipe as it is now, from where it was paused
+  wake();
+  if (kind === 'music') return stale() ? renderMusic() : start(pos);
+  const id = opened;
+  if (!fresh) { await settle(); if (again) await settle(); }
+  if (fresh && id === opened) start(pos);
+}
+async function toggle() {
+  if (source) { pos = now(); halt(); if (working) working.play = false; player(); }
+  else if (working) { working.play = !working.play; player(); }
+  else await play();
+}
+async function renderMusic() { // what is playing goes on until the new version is ready
+  if (working) return;
+  const me = working = { play: true, began: Date.now() }, want = listenKey(), where = scope(), id = opened;
+  me.timer = setInterval(paint, 500); player(); fail('');
+  try {
+    const [a] = await sound({ path, doc: listenDoc(), take, skip: skipped(Object.keys(doc.tracks)) });
+    if (id !== opened) return;
+    const at = where === heard ? now() : 0;
+    halt(); buffer = a; rendered = want; heard = where; pos = at < a.duration ? at : 0; drawWave();
+    if (me.play) start(pos);
+  } finally { clearInterval(me.timer); if (working === me) { working = null; player(); } }
+}
+async function skip(d) {
+  if (d < 0 && now() > 3) { pos = 0; if (source) start(0); else paint(); return; }
+  const list = ['sfx', 'music'].flatMap(k => items.filter(i => i.kind === k)), on = !!source || !!working?.play;
+  const to = list[(list.findIndex(i => i.path === path) + d + list.length) % list.length];
+  if (!to || to.path === path) return;
+  await open(to.path);
+  if (on && path === to.path) await play();
+}
+
+const clock = t => kind === 'music' ? Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : t.toFixed(2) + ' s';
+function sectionAt(t) { // of what was rendered, which may be older than the page
+  const m = JSON.parse(rendered)[2]; let end = 0;
+  for (const n of m.order) if (t < (end += m.sections[n].bars * m.beats * 60 / m.tempo)) return n;
+  return m.order.at(-1);
+}
+function drawWave() {
+  let d = '', marks = '';
+  if (buffer) {
+    const L = buffer.getChannelData(0), R = buffer.getChannelData(1), N = 200, size = L.length / N, tops = [];
+    for (let b = 0; b < N; b++) { let a = 0; for (let i = Math.floor(b * size), e = Math.min(L.length, (b + 1) * size); i < e; i++) a = Math.max(a, Math.abs(L[i]), Math.abs(R[i])); tops.push(a); }
+    const top = Math.max(...tops, 1e-6);
+    tops.forEach((a, b) => { const v = Math.max(1, a / top * 21); d += `M${b * 5} ${22 - v}h3.4v${2 * v}h-3.4z`; });
+    if (kind === 'music') { const m = JSON.parse(rendered)[2]; let at = 0; for (const n of m.order.slice(0, -1)) { at += m.sections[n].bars * m.beats * 60 / m.tempo; marks += `M${(at / buffer.duration * 1000).toFixed(1)} 0v44`; } }
+  }
+  $('wave0').setAttribute('d', d); $('wave1').setAttribute('d', d); $('marks').setAttribute('d', marks);
+}
+function paint() { // the parts that move
+  const d = buffer?.duration || 0, t = scrub ?? now(), l = $('playhead');
+  $('elapsed').textContent = clock(t); $('total').textContent = d ? clock(d) : '--';
+  $('playedto').setAttribute('width', d ? t / d * 1000 : 0);
+  if (scrub === null) $('seek').value = t;
+  $('seek').setAttribute('aria-valuetext', clock(t) + ' of ' + clock(d));
+  if (l) { l.setAttribute('x1', l.dataset.scale * t); l.setAttribute('x2', l.dataset.scale * t); l.setAttribute('opacity', source || t ? 1 : 0); }
+  $('psub').textContent = working ? `Rendering… ${Math.round((Date.now() - working.began) / 1000)} s` + (working.play ? '' : ' (will not start by itself)')
+    : kind === 'music' ? !buffer ? 'First play takes about 10 s' : 'Section: ' + sectionAt(t) : source ? 'Playing' : t ? 'Paused' : 'Sound effect';
+}
+function player() { // the parts that change with a click or an edit
+  $('player').hidden = !doc; if (!doc) return;
+  const music = kind === 'music', on = !!source || !!working?.play, d = buffer?.duration || 0;
+  $('pname').textContent = $('pname').title = path.replace(/\.json$/i, '');
+  $('playicon').setAttribute('d', on ? 'M4 2h5v18H4zM13 2h5v18h-5z' : 'M5 1v20l15-10z');
+  $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); $('play').title = (on ? 'Pause' : 'Play') + ' (Space)';
+  $('play').className = 'round' + (working ? ' busy' : '');
+  $('repeat').setAttribute('aria-pressed', String(repeat));
+  $('scope').hidden = !music; $('whole').setAttribute('aria-pressed', String(!one)); $('single').setAttribute('aria-pressed', String(one));
+  $('update').hidden = !music || !buffer || !!working || !stale();
+  $('seek').disabled = !d; $('seek').max = d; $('seek').step = Math.max(0.005, d / 400);
+  paint();
 }
 
 // ---------- controls ----------
@@ -379,7 +482,6 @@ function complete(l) { // a new choice may need a number that is still empty
 function drawSound() {
   const names = Object.keys(doc.layers).sort();
   if (!names.includes(layer)) layer = names[0] || '';
-  keep($('transport'), [h('button', { class: 'main', onclick: guard(playSound), 'data-k': 'play', title: 'Space' }, 'Play'), takeBox(), h('span', { class: 'dim', id: 'length' })]);
   const l = doc.layers[layer], key = 'layers.' + layer;
   keep($('body'), [
     h('section', {}, h('div', { class: 'time' }, h('div', {}, h('div', { class: 'wavegap' }), names.map(n => h('div', { class: 'lay' },
@@ -414,7 +516,6 @@ function timeline() {
   if (!box || drag || !bars.length || !buffer) return;
   const W = box.clientWidth, H = 150, names = Object.keys(doc.layers).sort(), all = Object.fromEntries(bars.map(b => [b.name, b]));
   const total = Math.max(buffer.duration, ...bars.map(b => b.start + b.len), 0.05), X = W / total;
-  $('length').textContent = `${buffer.duration.toFixed(2)} s`;
   const L = buffer.getChannelData(0), R = buffer.getChannelData(1);
   let top = '', low = '';
   const step = L.length / Math.max(1, Math.round(buffer.duration * X));
@@ -450,29 +551,6 @@ function timeline() {
 }
 
 // ---------- music ----------
-let working = 0, rendered = ''; // rendered: exactly what the last render was made from
-function listenDoc(one) { return one ? { ...doc, order: [doc.order[part]] } : doc; }
-const listenKey = one => str([take, skipped(Object.keys(doc.tracks)), listenDoc(one)]);
-let heardOne = false;
-function transportState() {
-  const st = $('mstate'); if (!st) return;
-  $('mstop').disabled = !source;
-  $('mall').disabled = $('mone').disabled = !!working;
-  if (working) return;
-  st.textContent = !buffer ? 'Not rendered yet; the whole piece takes about 10 s.' : (source ? 'Playing' : 'Ready') + (doc.loop ? ', looped' : '') + (heardOne ? ', one section' : '') + (rendered !== listenKey(heardOne) ? '. You changed something since: render again to hear it.' : '');
-}
-async function playMusic(one) {
-  audio ||= new AudioContext({ sampleRate: RATE }); audio.resume(); // now, while the click still counts
-  const want = listenKey(one), id = opened;
-  if (buffer && rendered === want) { start(buffer, !!doc.loop); return; }
-  const began = Date.now(), tick = () => { if ($('mstate')) $('mstate').textContent = `Rendering… ${Math.round((Date.now() - began) / 1000)} s. You can go on editing.`; };
-  working = setInterval(tick, 500); transportState(); tick(); fail('');
-  try {
-    const loop = !!doc.loop, [a] = await sound({ path, doc: listenDoc(one), take, skip: skipped(Object.keys(doc.tracks)) });
-    if (id === opened) { buffer = a; rendered = want; heardOne = one; clearInterval(working); working = 0; start(a, loop); }
-  } finally { clearInterval(working); working = 0; transportState(); }
-}
-
 async function checkMusic() { // validates the whole piece and works out the notes to draw
   const id = opened, tr = track, sec = doc.order[part];
   try {
@@ -489,9 +567,6 @@ function drawMusic() {
   if (!names.includes(track)) track = names[0] || '';
   part = Math.max(0, Math.min(part, order.length - 1));
   const sec = order[part], sx = doc.sections[sec], t = doc.tracks[track];
-  keep($('transport'), [h('button', { class: 'main', id: 'mall', 'data-k': 'mall', onclick: guard(() => playMusic(false)), title: 'Space' }, 'Render and play'), h('button', { id: 'mone', 'data-k': 'mone', onclick: guard(() => playMusic(true)), title: 'quicker, for working on one section' }, 'Only this section'),
-    h('button', { id: 'mstop', 'data-k': 'mstop', onclick: () => { stop(); transportState(); } }, 'Stop'), takeBox(), h('span', { id: 'mstate', class: 'dim', role: 'status' })]);
-  transportState();
   const swap = d => edit('order', () => { [order[part], order[part + d]] = [order[part + d], order[part]]; part += d; }, true);
   const vol = meta.fields.track.filter(f => /^(volume|pan|send)$/.test(f.name));
   const secNum = (name, lo, hi, doc) => num({ name, lo, hi, doc }, sx, 'sections.' + sec, sec);
@@ -500,7 +575,7 @@ function drawMusic() {
   const add = h('select', { 'aria-label': 'Section to add', 'data-k': 'addsec' }, Object.keys(doc.sections).sort().map(n => h('option', { value: n }, n)));
   keep($('body'), [
     h('section', {}, h('h2', {}, 'Sections, in order'), h('div', { class: 'strip' }, order.map((n, i) => {
-      const x = doc.sections[n], b = h('button', { class: i === part ? 'on' : '', 'aria-current': String(i === part), 'data-k': 'part' + i, title: x?.chords, onclick: () => { part = i; cur.step = 0; draw(); refreshGrid(); } }, h('span', {}, n), h('span', { class: 'dim' }, (x?.bars || '?') + ' bars'), h('span', { class: 'dim' }, x?.chords));
+      const x = doc.sections[n], b = h('button', { class: i === part ? 'on' : '', 'aria-current': String(i === part), 'data-k': 'part' + i, title: x?.chords, onclick: () => { part = i; cur.step = 0; draw(); player(); refreshGrid(); } }, h('span', {}, n), h('span', { class: 'dim' }, (x?.bars || '?') + ' bars'), h('span', { class: 'dim' }, x?.chords));
       b.style.flex = `${x?.bars || 1} 1 0`; return b;
     })), h('p'), sx && [h('div', { class: 'row' }, h('strong', {}, sec), 'chords', chords,
       h('button', { disabled: part < 1, 'data-k': 'left', onclick: () => swap(-1) }, 'Move left'), h('button', { disabled: part >= order.length - 1, 'data-k': 'right', onclick: () => swap(1) }, 'Move right'),
@@ -631,6 +706,19 @@ function drawGrid() {
 
 // ---------- start ----------
 $('undo').onclick = undoLast;
+$('play').onclick = guard(toggle);
+$('prev').onclick = guard(() => skip(-1));
+$('next').onclick = guard(() => skip(1));
+$('update').onclick = guard(async () => { wake(); await renderMusic(); });
+$('repeat').onclick = () => { repeat = !repeat; if (source) source.loop = repeat; player(); };
+const setScope = v => { if (one === v) return; const on = !!source; one = v; stop(); if (on) return play(); };
+$('whole').onclick = guard(() => setScope(false));
+$('single').onclick = guard(() => setScope(true));
+$('volume').oninput = e => { volume = +e.target.value; quiet = false; loudness(); };
+$('quiet').onclick = () => { quiet = !quiet; loudness(); };
+$('seek').oninput = e => { scrub = +e.target.value; paint(); };
+$('seek').onchange = e => { pos = +e.target.value; scrub = null; if (source) start(pos); else paint(); };
+loudness();
 $('save').onclick = guard(() => save());
 $('saveas').onclick = guard(saveAs);
 $('export').onclick = guard(exportAudio);
@@ -640,7 +728,7 @@ addEventListener('keydown', guard(async e => {
   const typing = e.target.matches('textarea, select, input:not([type=range]):not([type=checkbox])');
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); document.activeElement?.blur?.(); await save(); }
   else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); undoLast(); }
-  else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); if (source) { stop(); status(); } else await (kind === 'music' ? !working && playMusic(false) : playSound()); }
+  else if (e.key === ' ' && !e.repeat && !typing && !e.target.closest('button, a, summary, input[type=checkbox], .cells')) { e.preventDefault(); await toggle(); }
 }));
 addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
 addEventListener('focus', guard(checkDisk));
