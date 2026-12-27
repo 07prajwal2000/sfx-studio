@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -54,6 +55,7 @@ type Section struct {
 type Track struct {
 	Instrument string            `json:"instrument,omitempty"` // SoundFont name or program number
 	Drum       int               `json:"drum,omitempty"`       // or a drum-kit key
+	Kit        string            `json:"kit,omitempty"`        // which drum kit (bank 128); default is program 0
 	Sound      string            `json:"sound,omitempty"`      // or an SFX recipe
 	Low        string            `json:"low,omitempty"`        // chord roots sit in the octave above this note
 	Gate       float64           `json:"gate,omitempty"`
@@ -172,6 +174,9 @@ func (m *Music) validate() error {
 		}
 		if kinds != 1 {
 			bad("tracks.%s needs exactly one of instrument, drum or sound", n)
+		}
+		if t.Kit != "" && t.Drum == 0 {
+			bad("tracks.%s.kit needs drum, the key to play in that kit", n)
 		}
 		if !regexp.MustCompile(`^[\w-]+$`).MatchString(t.Stem) {
 			bad("tracks.%s.stem must be a simple name such as calm or combat", n)
@@ -421,14 +426,40 @@ func (m *Music) font() (*meltysynth.SoundFont, string, error) {
 	return sf, sum, err
 }
 
+// slot reads "19" (bank 0) or "128:3" (bank:program).
+func slot(name string) (bank, program int, ok bool) {
+	if b, p, both := strings.Cut(name, ":"); both {
+		bank, err := strconv.Atoi(b)
+		program, err2 := strconv.Atoi(p)
+		return bank, program, err == nil && err2 == nil
+	}
+	program, err := strconv.Atoi(name)
+	return 0, program, err == nil
+}
+
 func findPreset(sf *meltysynth.SoundFont, name string) (*meltysynth.Preset, error) {
-	num, err := strconv.Atoi(name)
+	bank, num, ok := slot(name)
 	for _, p := range sf.Presets {
-		if err == nil && p.BankNumber == 0 && int(p.PatchNumber) == num || err != nil && strings.EqualFold(p.Name, name) {
+		if ok && int(p.BankNumber) == bank && int(p.PatchNumber) == num || !ok && strings.EqualFold(p.Name, name) {
 			return p, nil
 		}
 	}
 	return nil, fmt.Errorf("no instrument %q in this SoundFont (list them: sfx instruments)", name)
+}
+
+// findKit finds a drum kit by name or program number; "" is the standard one.
+func findKit(sf *meltysynth.SoundFont, name string) (*meltysynth.Preset, error) {
+	if _, _, ok := slot(name); ok && !strings.Contains(name, ":") || name == "" {
+		name = "128:" + cmp.Or(name, "0")
+	}
+	p, err := findPreset(sf, name)
+	if err != nil && name == "128:0" {
+		return nil, errors.New("this SoundFont has no standard drum kit (128:0); name one with kit (list them: sfx instruments)")
+	}
+	if err == nil && p.BankNumber != 128 {
+		return nil, fmt.Errorf("%q is not a drum kit; kits are the 128: entries in sfx instruments", name)
+	}
+	return p, err
 }
 
 const preroll = SR / 2 // room for humanised notes that start just before the loop
@@ -541,6 +572,12 @@ func (m *Music) renderTrack(sf *meltysynth.SoundFont, name string, take, n int) 
 			if p.BankNumber < 128 {
 				ch = 0
 				s.ProcessMidiMessage(ch, 0xB0, 0, p.BankNumber)
+			}
+			s.ProcessMidiMessage(ch, 0xC0, p.PatchNumber, 0)
+		} else {
+			p, err := findKit(sf, t.Kit)
+			if err != nil {
+				return nil, err
 			}
 			s.ProcessMidiMessage(ch, 0xC0, p.PatchNumber, 0)
 		}

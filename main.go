@@ -26,6 +26,8 @@ const usage = `sfx: game sounds from editable JSON recipes
       --stems                       music: also one synced file per stem, for combat fades
       --loops N                     music: repeat N times, to hear the loop point
   sfx instruments                   every instrument in the SoundFont, for music tracks
+      --soundfont my.sf2            look in another font
+  sfx font <font.json> [-o my.sf2]  build a small SoundFont from other fonts, recordings and recipes
   sfx inspect <recipe|audio>        loudness, clipping, attack, brightness
       --png x.png --take N          also draw a spectrogram; pick the variation
   sfx import <audio>                copy a recording into samples/ for "sample" layers
@@ -349,6 +351,37 @@ func run(args []string) (any, string, error) {
 		}
 		return map[string]string{"sample": filepath.ToSlash(p), "warning": warn}, text, nil
 
+	case "font":
+		if err := need(1, "a font recipe"); err != nil {
+			return nil, "", err
+		}
+		f, err := loadFont(pos[0])
+		if err != nil {
+			return nil, "", err
+		}
+		p := *o
+		if p == "" {
+			p = strings.TrimSuffix(pos[0], filepath.Ext(pos[0])) + ".sf2"
+		}
+		b, err := f.build()
+		if err != nil {
+			return nil, "", fmt.Errorf("%s: %w", pos[0], err)
+		}
+		sum, err := f.writeFont(b, p, *over)
+		if err != nil {
+			return nil, "", err
+		}
+		var s strings.Builder
+		fmt.Fprintf(&s, "wrote %s (%.1f MB) and %s\n", p, float64(len(b.data))/1e6, licensePath(p))
+		for _, x := range b.slots {
+			fmt.Fprintf(&s, "%d:%d %s\n", x.Bank, x.Program, x.Name)
+		}
+		for _, w := range b.warn {
+			fmt.Fprintln(&s, "warning:", w)
+		}
+		return map[string]any{"soundfont": p, "licenses": licensePath(p), "bytes": len(b.data), "sha256": sum,
+			"instruments": b.slots, "warnings": append([]string{}, b.warn...)}, s.String(), nil
+
 	case "instruments":
 		sf, _, err := (&Music{SoundFont: *font, dir: "."}).font()
 		if err != nil {
@@ -381,14 +414,16 @@ func run(args []string) (any, string, error) {
 		add("layers.*.", (&Layer{}).fields())
 		add("(music) ", (&Music{}).fields())
 		add("(music) tracks.*.", (&Track{}).fields())
+		add("(font) ", (&FontSound{}).fields())
 		opts := map[string]any{
 			"material": materialNames(), "layers.*.source": choices["source"], "layers.*.wave": choices["wave"][1:],
 			"layers.*.filter": choices["filter"][1:], "layers.*.sweep": choices["sweep"][1:],
 			"layers.*.material": append([]string{"auto"}, materialNames()...),
 			"layers.*.tuned":    "true snaps freq to the style's key", "layers.*.reverse": "true plays a sample backwards",
-			"layers.*.file": "sample path, relative to the recipe",
+			"layers.*.file":        "sample path, relative to the recipe",
+			"(music) tracks.*.kit": "drum kit name or program, for drum tracks; default 0",
 		}
-		for _, k := range []string{"material", "layers.*.source", "layers.*.wave", "layers.*.filter", "layers.*.sweep", "layers.*.material", "layers.*.tuned", "layers.*.reverse", "layers.*.file"} {
+		for _, k := range []string{"material", "layers.*.source", "layers.*.wave", "layers.*.filter", "layers.*.sweep", "layers.*.material", "layers.*.tuned", "layers.*.reverse", "layers.*.file", "(music) tracks.*.kit"} {
 			fmt.Fprintf(&s, "%-26s %v\n", k, opts[k])
 		}
 		return map[string]any{"numbers": docs, "options": opts}, s.String(), nil

@@ -274,6 +274,9 @@ func parseDoc(b []byte, dir string) (Doc, error) {
 	if err := json.Unmarshal(b, &k); err != nil {
 		return nil, err
 	}
+	if k.Kind == "font" {
+		return nil, errors.New("this is a SoundFont recipe; build it with: sfx font")
+	}
 	if k.Kind == "music" {
 		m, err := parseMusic(b, dir)
 		if err != nil {
