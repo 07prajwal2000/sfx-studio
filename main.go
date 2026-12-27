@@ -27,11 +27,12 @@ const usage = `sfx: game sounds from editable JSON recipes
       --loops N                     music: repeat N times, to hear the loop point
   sfx instruments                   every instrument in the SoundFont, for music tracks
       --soundfont my.sf2            look in another font
+      -o my-README.md               write a guide to it: every kit sound, its length and tone
   sfx font <font.json> [-o my.sf2]  build a small SoundFont from other fonts, recordings and recipes
   sfx inspect <recipe|audio>        loudness, clipping, attack, brightness
       --png x.png --take N          also draw a spectrogram; pick the variation
   sfx import <audio>                copy a recording into samples/ for "sample" layers
-      --source URL --license CC0 --dir samples
+      --source URL --author NAME --license CC0 --dir samples
   sfx ui [folder]                   edit the recipes in a folder on a local web page
       --port N --no-open            fixed port; do not open the browser
   sfx fields                        every recipe field, its range and meaning
@@ -90,6 +91,7 @@ func run(args []string) (any, string, error) {
 	font := fs.String("soundfont", "GeneralUser-GS.sf2", "")
 	loops := fs.Int("loops", 1, "")
 	stems := fs.Bool("stems", false, "")
+	author := fs.String("author", "", "")
 	dir := fs.String("dir", "samples", "")
 	port := fs.Int("port", 0, "")
 	noOpen := fs.Bool("no-open", false, "")
@@ -345,7 +347,7 @@ func run(args []string) (any, string, error) {
 		} else if strings.Contains(strings.ToUpper(lic), "NC") {
 			warn = lic + " does not allow use in a game you sell"
 		}
-		credits[base] = map[string]string{"original": filepath.Base(pos[0]), "source": *source, "license": lic}
+		credits[base] = map[string]string{"original": filepath.Base(pos[0]), "source": *source, "author": *author, "license": lic}
 		if err := writeJSON(creditsPath, credits); err != nil {
 			return nil, "", err
 		}
@@ -375,15 +377,22 @@ func run(args []string) (any, string, error) {
 		if err != nil {
 			return nil, "", err
 		}
+		abs, err := filepath.Abs(p)
+		if err != nil {
+			return nil, "", err
+		}
+		if err := writeFontDoc(abs, readmePath(p), f.labels()); err != nil {
+			return nil, "", err
+		}
 		var s strings.Builder
-		fmt.Fprintf(&s, "wrote %s (%.1f MB) and %s\n", p, float64(len(b.data))/1e6, licensePath(p))
+		fmt.Fprintf(&s, "wrote %s (%.1f MB), %s and %s\n", p, float64(len(b.data))/1e6, readmePath(p), licensePath(p))
 		for _, x := range b.slots {
 			fmt.Fprintf(&s, "%d:%d %s\n", x.Bank, x.Program, x.Name)
 		}
 		for _, w := range b.warn {
 			fmt.Fprintln(&s, "warning:", w)
 		}
-		return map[string]any{"soundfont": p, "licenses": licensePath(p), "bytes": len(b.data), "sha256": sum,
+		return map[string]any{"soundfont": p, "readme": readmePath(p), "licenses": licensePath(p), "bytes": len(b.data), "sha256": sum,
 			"instruments": b.slots, "warnings": append([]string{}, b.warn...)}, s.String(), nil
 
 	case "instruments":
@@ -396,6 +405,12 @@ func run(args []string) (any, string, error) {
 		for _, p := range sf.Presets {
 			names = append(names, p.Name)
 			fmt.Fprintf(&s, "%d:%d %s\n", p.BankNumber, p.PatchNumber, p.Name)
+		}
+		if *o != "" {
+			if err := writeFontDoc(*font, *o, nil); err != nil {
+				return nil, "", err
+			}
+			return map[string]any{"instruments": names, "readme": *o}, "wrote " + *o, nil
 		}
 		return map[string]any{"instruments": names}, s.String(), nil
 
@@ -427,7 +442,7 @@ func run(args []string) (any, string, error) {
 			"layers.*.filter": choices["filter"][1:], "layers.*.sweep": choices["sweep"][1:],
 			"layers.*.material": append([]string{"auto"}, materialNames()...),
 			"layers.*.tuned":    "true snaps freq to the style's key", "layers.*.reverse": "true plays a sample backwards",
-			"layers.*.file":        "sample path, relative to the recipe",
+			"layers.*.file":        "sample path, relative to the recipe; or font.sf2#Kit:40, or font.sf2#Kit:40-45 to give each take another sound",
 			"(music) tracks.*.kit": "drum kit name or program, for drum tracks; default 0",
 		}
 		for _, k := range []string{"material", "layers.*.source", "layers.*.wave", "layers.*.filter", "layers.*.sweep", "layers.*.material", "layers.*.tuned", "layers.*.reverse", "layers.*.file", "(music) tracks.*.kit"} {

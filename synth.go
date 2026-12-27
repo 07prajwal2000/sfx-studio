@@ -137,7 +137,7 @@ func (r *Recipe) renderLayer(name string, l Layer, take int) ([]float64, int, er
 	var clip []float64
 	if l.Source == "sample" {
 		var err error
-		if clip, err = r.loadClip(l, pitch*pv); err != nil {
+		if clip, err = r.loadClip(l, pitch*pv, take); err != nil {
 			return nil, 0, err
 		}
 		if whole := float64(len(clip)) / SR; l.Hold == 0 || l.Attack+l.Hold+l.Decay > whole {
@@ -338,8 +338,14 @@ func (r *Recipe) material(l Layer) string {
 }
 
 // loadClip decodes, trims, reverses and re-pitches a sample layer.
-func (r *Recipe) loadClip(l Layer, pitch float64) ([]float64, error) {
-	a, err := decode(r.path(l.File))
+func (r *Recipe) loadClip(l Layer, pitch float64, take int) ([]float64, error) {
+	var a *Audio
+	var err error
+	if font, ref, ok := splitFontRef(l.File); ok {
+		a, err = fontClip(r.dir, font, ref, take)
+	} else {
+		a, err = decode(r.path(l.File))
+	}
 	if err != nil {
 		return nil, err
 	}

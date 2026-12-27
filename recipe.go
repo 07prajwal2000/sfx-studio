@@ -342,7 +342,12 @@ func (r *Recipe) save(path string) error {
 			r.Style = relTo(dir, r.path(r.Style))
 		}
 		for k, l := range r.Layers {
-			if l.File != "" {
+			if font, ref, ok := splitFontRef(l.File); ok {
+				if exists(r.path(font)) { // otherwise it is found in soundfonts/, from anywhere
+					l.File = relTo(dir, r.path(font)) + "#" + ref
+					r.Layers[k] = l
+				}
+			} else if l.File != "" {
 				l.File = relTo(dir, r.path(l.File))
 				r.Layers[k] = l
 			}

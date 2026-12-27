@@ -2,3 +2,10 @@
 /out/
 /soundfonts/*.sf2
 /downloads/
+# private: our game's recipes and the fonts made from downloaded sounds
+/games/
+/soundfonts/*
+!/soundfonts/GeneralUser-GS-*
+/docs/node_modules/
+/docs/.vitepress/cache/
+/docs/.vitepress/dist/

@@ -1,0 +1,50 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: choco install ffmpeg -y --no-progress
+      - run: go vet .
+      - run: go test .
+      - name: Build
+        shell: pwsh
+        run: |
+          go build -trimpath -ldflags "-s -w" -o sfx.exe .
+          if ($LASTEXITCODE) { exit 1 }
+          ./sfx.exe new hit -o hit.json
+          ./sfx.exe export hit.json -o hit.ogg
+          if ($LASTEXITCODE) { exit 1 }
+          $name = "sfx-studio-$($env:GITHUB_REF_NAME -replace '/', '-')-windows-amd64.zip"
+          Compress-Archive sfx.exe, README.md, LICENSE $name
+          "$((Get-FileHash $name).Hash.ToLower())  $name" | Set-Content SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sfx-studio-windows-amd64
+          path: |
+            sfx-studio-*.zip
+            SHA256SUMS.txt
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: sfx-studio-windows-amd64
+      - run: gh release create "$GITHUB_REF_NAME" sfx-studio-*.zip SHA256SUMS.txt --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
